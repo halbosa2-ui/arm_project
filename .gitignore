@@ -1,2 +1,7 @@
 .impeccable/
 __pycache__/
+
+# فرع الاختبار: ملفات تُنشأ عند التشغيل
+models/
+captures/
+vault/

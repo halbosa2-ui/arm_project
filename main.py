@@ -11,6 +11,7 @@ main.py: ربط الرؤية والـ agent والذراع.
   python main.py --dry-run --demo --agent offline      # تجربة كاملة بدون عتاد وبدون إنترنت
   python main.py --dry-run --demo --agent claude       # مع الـ agent الحقيقي (يحتاج مفتاح API)
   python main.py --port COM3 --agent claude            # على العتاد، وأنت تدخل نتائج الرؤية يدوياً
+  python main.py --dry-run --vision laptop             # فرع الاختبار: كاميرا اللابتوب بدل الإدخال اليدوي
 """
 import argparse
 import json
@@ -34,6 +35,15 @@ def manual_vision():
         return None
     pairs = [(s[i], float(s[i + 1])) for i in range(0, len(s) - 1, 2)]
     return {"top": sorted(pairs, key=lambda x: -x[1]), "image_id": ""}, None
+
+
+def camera_vision(vision):
+    s = input("امسك الجسم أمام الكاميرا ثم Enter (أو q للخروج): ").strip()
+    if s == "q":
+        return None
+    r = vision.classify()
+    print(f"   رؤية: {r['top']}  صورة: {r['image_id']}")
+    return r, None
 
 
 def ask_human(vision, suggested, truth=None):
@@ -79,6 +89,8 @@ def main():
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--demo", action="store_true")
     ap.add_argument("--agent", choices=["claude", "offline"], default="offline")
+    ap.add_argument("--vision", choices=["manual", "laptop"], default="manual")
+    ap.add_argument("--camera", type=int, default=0, help="رقم الكاميرا مع --vision laptop")
     args = ap.parse_args()
 
     with open(args.config, encoding="utf-8") as f:
@@ -95,6 +107,11 @@ def main():
 
     agent = Agent(vault, list(cfg["classes"])) if args.agent == "claude" else OfflineAgent()
 
+    vision = None
+    if args.vision == "laptop":
+        from vision import Vision  # يحتاج opencv و onnxruntime فقط في هذا الوضع
+        vision = Vision(args.camera)
+
     try:
         if args.demo:
             for i, (top, truth) in enumerate(DEMO, 1):
@@ -102,12 +119,14 @@ def main():
                 process({"top": top, "image_id": f"demo{i}"}, truth, cfg, vault, agent, arm)
         else:
             while True:
-                r = manual_vision()
+                r = camera_vision(vision) if vision else manual_vision()
                 if r is None:
                     break
                 process(r[0], r[1], cfg, vault, agent, arm)
     finally:
         arm.close()
+        if vision:
+            vision.close()
 
 
 if __name__ == "__main__":

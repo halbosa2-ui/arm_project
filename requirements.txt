@@ -1,2 +1,5 @@
 pyserial
 anthropic
+opencv-python
+onnxruntime
+numpy
