@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arm Wiring Guide</title>
+<style>
+  :root {
+    --bg: #f7f6f2; --card: #ffffff; --text: #1d1d1b; --muted: #5d5c57; --line: #dcdad2;
+    --accent: #1f5fa8; --warn-bg: #fff4e0; --warn: #9a5a00; --bad-bg: #fdecec; --bad: #a32020;
+    --ok-bg: #e9f5ec; --ok: #1d6b35;
+    --wire-red: #d0342c; --wire-brown: #6b4423; --wire-orange: #e8891c; --board: #1b6f8a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #161614; --card: #21211e; --text: #ecebe6; --muted: #a9a8a1; --line: #3a3934;
+      --accent: #7fb2ec; --warn-bg: #3a2c12; --warn: #f2c26b; --bad-bg: #3d1a1a; --bad: #f19a9a;
+      --ok-bg: #16301e; --ok: #8fd6a4;
+      --wire-red: #f0645c; --wire-brown: #b8875c; --wire-orange: #f5a54a; --board: #2c8fae;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #161614; --card: #21211e; --text: #ecebe6; --muted: #a9a8a1; --line: #3a3934;
+    --accent: #7fb2ec; --warn-bg: #3a2c12; --warn: #f2c26b; --bad-bg: #3d1a1a; --bad: #f19a9a;
+    --ok-bg: #16301e; --ok: #8fd6a4;
+    --wire-red: #f0645c; --wire-brown: #b8875c; --wire-orange: #f5a54a; --board: #2c8fae;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 6px; }
+  h2 { font-size: 1.3rem; margin: 40px 0 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+  h3 { font-size: 1.05rem; margin: 22px 0 8px; }
+  p, li { max-width: 70ch; }
+  .lead { color: var(--muted); margin-top: 0; }
+  code { font-family: ui-monospace, Consolas, monospace; font-size: .92em; background: var(--card);
+         border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; }
+  .table-wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; background: var(--card); font-size: .95rem; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-weight: 600; background: var(--bg); }
+  .pin { font-weight: 700; color: var(--accent); white-space: nowrap; }
+  .box { border-radius: 8px; padding: 12px 16px; margin: 16px 0; }
+  .box p { margin: 4px 0; }
+  .warn { background: var(--warn-bg); color: var(--text); border: 1px solid var(--warn); }
+  .bad  { background: var(--bad-bg);  color: var(--text); border: 1px solid var(--bad); }
+  .ok   { background: var(--ok-bg);   color: var(--text); border: 1px solid var(--ok); }
+  .box strong.t { display: block; margin-bottom: 4px; }
+  .bad strong.t { color: var(--bad); }
+  .warn strong.t { color: var(--warn); }
+  .ok strong.t { color: var(--ok); }
+  .sw { display: inline-block; width: 12px; height: 12px; border-radius: 2px; vertical-align: -1px; margin-right: 6px; }
+  figure { margin: 16px 0; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
+  figure svg { width: 100%; height: auto; display: block; }
+  figcaption { color: var(--muted); font-size: .9rem; margin-top: 8px; }
+  svg text { fill: var(--text); font: 13px system-ui, sans-serif; }
+  svg .small { font-size: 11px; fill: var(--muted); }
+  ol li, ul li { margin-bottom: 6px; }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Wiring the 6-DOF Arm to an Arduino Uno</h1>
+<p class="lead">A beginner's guide for this project. It uses the pin numbers already set in the sketches in <code>firmware/</code>, so the wiring here matches the code.</p>
+
+<h2>1. What's in this project</h2>
+<div class="table-wrap">
+<table>
+  <tr><th>Item</th><th>What the project files say</th></tr>
+  <tr><td>Arm</td><td>6-DOF metal arm, model <strong>ARD-025031</strong> (ardunic.com)</td></tr>
+  <tr><td>Motors</td><td>6 × <strong>MG996R</strong> servos (one per joint, including the gripper)</td></tr>
+  <tr><td>Controller</td><td>Arduino. The notes leave the model open (Uno, Mega or Nano). This guide covers the <strong>Uno</strong>.</td></tr>
+  <tr><td>Servo driver board</td><td>None for now. Servos are driven directly from Arduino pins. A PCA9685 board can be added later.</td></tr>
+  <tr><td>External power supply</td><td>Not bought yet. You need one (see section 3).</td></tr>
+</table>
+</div>
+
+<h3>Arduino sketches</h3>
+<div class="table-wrap">
+<table>
+  <tr><th>Sketch</th><th>Use it for</th></tr>
+  <tr><td><code>firmware/servo_test/servo_test.ino</code></td><td><strong>Start here.</strong> Test one servo at a time from the Serial Monitor. Type <code>c</code> to center all six at 90° before you attach the arm horns.</td></tr>
+  <tr><td><code>firmware/arm_controller_direct/arm_controller_direct.ino</code></td><td><strong>The main sketch for now.</strong> Drives all 6 servos directly and talks to the Python code (<code>arm.py</code>, <code>teach.py</code>, <code>main.py</code>) over USB at 115200 baud.</td></tr>
+  <tr><td><code>firmware/arm_controller/arm_controller.ino</code></td><td>Later, only if you buy a PCA9685 board. It uses the same commands, so the Python code doesn't change.</td></tr>
+</table>
+</div>
+<p>None of these sketches has been run on a real board and real servos yet. Go slowly the first time.</p>
+
+<h2>2. Which pin goes where</h2>
+<p>Each MG996R has a 3-wire cable. The colors are standard:</p>
+<div class="table-wrap">
+<table>
+  <tr><th>Wire color</th><th>Meaning</th><th>Connect to</th></tr>
+  <tr><td><span class="sw" style="background:var(--wire-orange)"></span>Orange (sometimes yellow)</td><td>Signal</td><td>Its Arduino pin (table below)</td></tr>
+  <tr><td><span class="sw" style="background:var(--wire-red)"></span>Red</td><td>Power +</td><td><strong>+</strong> of the external supply. <strong>Not</strong> the Arduino 5V pin.</td></tr>
+  <tr><td><span class="sw" style="background:var(--wire-brown)"></span>Brown (sometimes black)</td><td>Ground −</td><td><strong>−</strong> of the external supply, which is also wired to Arduino GND</td></tr>
+</table>
+</div>
+
+<h3>Signal pins (from the sketch: <code>PINS[] = {3, 5, 6, 9, 10, 11}</code>)</h3>
+<div class="table-wrap">
+<table>
+  <tr><th>Channel</th><th>Joint</th><th>Arduino Uno pin</th><th>Start angle (HOME)</th><th>Safe range in code</th></tr>
+  <tr><td>0</td><td>Base (rotates the whole arm)</td><td class="pin">D3</td><td>90°</td><td>0–180°</td></tr>
+  <tr><td>1</td><td>Shoulder</td><td class="pin">D5</td><td>90°</td><td>15–165°</td></tr>
+  <tr><td>2</td><td>Elbow</td><td class="pin">D6</td><td>90°</td><td>0–180°</td></tr>
+  <tr><td>3</td><td>Wrist up/down</td><td class="pin">D9</td><td>90°</td><td>0–180°</td></tr>
+  <tr><td>4</td><td>Wrist rotate</td><td class="pin">D10</td><td>90°</td><td>0–180°</td></tr>
+  <tr><td>5</td><td>Gripper</td><td class="pin">D11</td><td>60°</td><td>20–120°</td></tr>
+</table>
+</div>
+<p>The safe ranges are placeholders. After you calibrate each joint, change <code>MIN_DEG</code> / <code>MAX_DEG</code> in the <code>.ino</code> and <code>LIMITS</code> in <code>arm.py</code>.</p>
+<p>The Arduino connects to the laptop with its normal <strong>USB cable</strong>. USB powers the Arduino and carries the commands from Python. Leave D0 and D1 free because USB serial uses them.</p>
+
+<h3>Wiring diagram</h3>
+<figure>
+<svg viewBox="0 0 820 470" role="img" aria-label="Wiring diagram: external 5-6V supply feeds a power rail; six servos take red and brown from the rail; orange signal wires go to Arduino D3, D5, D6, D9, D10, D11; the rail minus also goes to Arduino GND; Arduino gets power over USB from the laptop.">
+  <!-- Power supply -->
+  <rect x="20" y="30" width="170" height="90" rx="8" fill="none" stroke="var(--text)" stroke-width="2"/>
+  <text x="105" y="62" text-anchor="middle" font-weight="600">External supply</text>
+  <text x="105" y="82" text-anchor="middle">5–6 V, 5 A or more</text>
+  <text x="105" y="104" text-anchor="middle" class="small">+ and − terminals</text>
+
+  <!-- Rails -->
+  <line x1="190" y1="55" x2="790" y2="55" stroke="var(--wire-red)" stroke-width="5"/>
+  <line x1="190" y1="95" x2="790" y2="95" stroke="var(--wire-brown)" stroke-width="5"/>
+  <text x="795" y="50" text-anchor="end" class="small">+ rail (thick wire / terminal block)</text>
+  <text x="795" y="115" text-anchor="end" class="small">− rail</text>
+
+  <!-- Capacitor -->
+  <g>
+    <line x1="230" y1="55" x2="230" y2="68" stroke="var(--text)" stroke-width="2"/>
+    <line x1="220" y1="68" x2="240" y2="68" stroke="var(--text)" stroke-width="2"/>
+    <line x1="220" y1="74" x2="240" y2="74" stroke="var(--text)" stroke-width="2"/>
+    <line x1="230" y1="74" x2="230" y2="95" stroke="var(--text)" stroke-width="2"/>
+    <text x="246" y="76" class="small">1000 µF cap</text>
+  </g>
+
+  <!-- Servos -->
+  <g id="servos">
+    <!-- x positions: 330, 405, 480, 555, 630, 705 -->
+    <g>
+      <line x1="330" y1="55" x2="330" y2="170" stroke="var(--wire-red)" stroke-width="3"/>
+      <line x1="345" y1="95" x2="345" y2="170" stroke="var(--wire-brown)" stroke-width="3"/>
+      <rect x="315" y="170" width="45" height="50" rx="5" fill="var(--card)" stroke="var(--text)" stroke-width="2"/>
+      <text x="337" y="192" text-anchor="middle" font-weight="600">0</text>
+      <text x="337" y="210" text-anchor="middle" class="small">Base</text>
+    </g>
+    <g>
+      <line x1="405" y1="55" x2="405" y2="170" stroke="var(--wire-red)" stroke-width="3"/>
+      <line x1="420" y1="95" x2="420" y2="170" stroke="var(--wire-brown)" stroke-width="3"/>
+      <rect x="390" y="170" width="45" height="50" rx="5" fill="var(--card)" stroke="var(--text)" stroke-width="2"/>
+      <text x="412" y="192" text-anchor="middle" font-weight="600">1</text>
+      <text x="412" y="210" text-anchor="middle" class="small">Shoulder</text>
+    </g>
+    <g>
+      <line x1="480" y1="55" x2="480" y2="170" stroke="var(--wire-red)" stroke-width="3"/>
+      <line x1="495" y1="95" x2="495" y2="170" stroke="var(--wire-brown)" stroke-width="3"/>
+      <rect x="465" y="170" width="45" height="50" rx="5" fill="var(--card)" stroke="var(--text)" stroke-width="2"/>
+      <text x="487" y="192" text-anchor="middle" font-weight="600">2</text>
+      <text x="487" y="210" text-anchor="middle" class="small">Elbow</text>
+    </g>
+    <g>
+      <line x1="555" y1="55" x2="555" y2="170" stroke="var(--wire-red)" stroke-width="3"/>
+      <line x1="570" y1="95" x2="570" y2="170" stroke="var(--wire-brown)" stroke-width="3"/>
+      <rect x="540" y="170" width="45" height="50" rx="5" fill="var(--card)" stroke="var(--text)" stroke-width="2"/>
+      <text x="562" y="192" text-anchor="middle" font-weight="600">3</text>
+      <text x="562" y="210" text-anchor="middle" class="small">Wrist</text>
+    </g>
+    <g>
+      <line x1="630" y1="55" x2="630" y2="170" stroke="var(--wire-red)" stroke-width="3"/>
+      <line x1="645" y1="95" x2="645" y2="170" stroke="var(--wire-brown)" stroke-width="3"/>
+      <rect x="615" y="170" width="45" height="50" rx="5" fill="var(--card)" stroke="var(--text)" stroke-width="2"/>
+      <text x="637" y="192" text-anchor="middle" font-weight="600">4</text>
+      <text x="637" y="210" text-anchor="middle" class="small">Rotate</text>
+    </g>
+    <g>
+      <line x1="705" y1="55" x2="705" y2="170" stroke="var(--wire-red)" stroke-width="3"/>
+      <line x1="720" y1="95" x2="720" y2="170" stroke="var(--wire-brown)" stroke-width="3"/>
+      <rect x="690" y="170" width="45" height="50" rx="5" fill="var(--card)" stroke="var(--text)" stroke-width="2"/>
+      <text x="712" y="192" text-anchor="middle" font-weight="600">5</text>
+      <text x="712" y="210" text-anchor="middle" class="small">Gripper</text>
+    </g>
+  </g>
+
+  <!-- Signal wires down to Arduino header -->
+  <g stroke="var(--wire-orange)" stroke-width="3" fill="none">
+    <polyline points="337,220 337,300 330,300 330,340"/>
+    <polyline points="412,220 412,290 380,290 380,340"/>
+    <polyline points="487,220 487,280 430,280 430,340"/>
+    <polyline points="562,220 562,270 480,270 480,340"/>
+    <polyline points="637,220 637,260 530,260 530,340"/>
+    <polyline points="712,220 712,250 580,250 580,340"/>
+  </g>
+
+  <!-- Arduino -->
+  <rect x="190" y="340" width="460" height="110" rx="10" fill="var(--board)" opacity="0.18" stroke="var(--board)" stroke-width="2"/>
+  <text x="420" y="425" text-anchor="middle" font-weight="600">Arduino Uno</text>
+  <g>
+    <text x="330" y="362" text-anchor="middle" font-weight="600">D3</text>
+    <text x="380" y="362" text-anchor="middle" font-weight="600">D5</text>
+    <text x="430" y="362" text-anchor="middle" font-weight="600">D6</text>
+    <text x="480" y="362" text-anchor="middle" font-weight="600">D9</text>
+    <text x="530" y="362" text-anchor="middle" font-weight="600">D10</text>
+    <text x="580" y="362" text-anchor="middle" font-weight="600">D11</text>
+    <text x="240" y="362" text-anchor="middle" font-weight="600">GND</text>
+  </g>
+
+  <!-- Common ground wire: rail − to Arduino GND -->
+  <polyline points="205,95 205,320 240,320 240,340" fill="none" stroke="var(--wire-brown)" stroke-width="3" stroke-dasharray="7 4"/>
+  <text x="214" y="160" class="small">Common ground:</text>
+  <text x="214" y="176" class="small">supply − to</text>
+  <text x="214" y="192" class="small">Arduino GND</text>
+
+  <!-- USB -->
+  <rect x="20" y="370" width="110" height="60" rx="6" fill="none" stroke="var(--text)" stroke-width="2"/>
+  <text x="75" y="396" text-anchor="middle" font-weight="600">Laptop</text>
+  <text x="75" y="414" text-anchor="middle" class="small">Python</text>
+  <line x1="130" y1="400" x2="190" y2="400" stroke="var(--muted)" stroke-width="3"/>
+  <text x="160" y="392" text-anchor="middle" class="small">USB</text>
+</svg>
+<figcaption>Servo power (red and brown) comes from the external supply. Only the orange signal wires and one ground wire go to the Arduino. The Arduino's own 5V pin is not used.</figcaption>
+</figure>
+
+<h2>3. Power: why you need an external supply</h2>
+<p>The MG996R is a strong servo, and it draws a lot of current:</p>
+<ul>
+  <li>About <strong>0.5–0.9 A</strong> each while moving</li>
+  <li>Up to about <strong>2.5 A</strong> each when stalled (blocked, or pushing against its end stop)</li>
+</ul>
+<p>The Uno's 5V pin can safely give about <strong>0.5 A in total</strong> when it runs from USB. That isn't enough for even one MG996R under load. If you try, the Arduino resets, the servos twitch, and you can damage the board or the laptop's USB port.</p>
+
+<div class="box ok">
+  <strong class="t">What to buy</strong>
+  <p><strong>Voltage:</strong> 5 V or 6 V DC. MG996R is rated about 4.8–7.2 V. The project notes say to stay at 6 V or below, which is a safe choice.</p>
+  <p><strong>Current:</strong> at least <strong>3 A</strong> (the minimum in the project notes). <strong>5 A or more</strong> is better, because several joints move at once and the shoulder and elbow carry the arm's weight.</p>
+  <p><strong>Good options:</strong> a 5 V or 6 V "LED / CCTV" switching power supply rated 5–10 A, or a 5 V 5 A+ adapter with a screw-terminal barrel jack. A 2S LiPo with a 5–6 V high-current BEC (UBEC) also works.</p>
+  <p><strong>Not good enough:</strong> a phone charger (usually 1–2 A), a 9 V battery, AA batteries for long use, or the Arduino 5V pin.</p>
+</div>
+
+<h3>How the two power sources fit together</h3>
+<ul>
+  <li><strong>Arduino:</strong> powered by the USB cable from the laptop (you need USB connected for Python anyway).</li>
+  <li><strong>Servos:</strong> powered by the external supply.</li>
+  <li><strong>The two are joined at one place only: ground.</strong> Connect supply − to an Arduino GND pin. Never connect supply + to the Arduino.</li>
+  <li>Add a big electrolytic capacitor (470–1000 µF, rated 10 V or more) across the servo + and − rails, near the servos. It smooths the current spikes when servos start. The longer leg (+) goes to +, and the side with the stripe (−) goes to −.</li>
+  <li>Put a switch or emergency-stop button on the <strong>servo supply +</strong> wire, so you can cut arm power fast without unplugging USB.</li>
+</ul>
+
+<h2>4. Common grounding and wiring mistakes</h2>
+
+<div class="box bad">
+  <strong class="t">1. No common ground</strong>
+  <p>If supply − is not wired to Arduino GND, the signal has no reference. Servos jitter, move randomly, or don't move at all. This is the most common beginner mistake.</p>
+</div>
+
+<div class="box bad">
+  <strong class="t">2. Powering servos from the Arduino 5V pin</strong>
+  <p>The board resets, the USB port can shut down, and the regulator can overheat. The only exception, from the project notes, is testing <em>one</em> servo with <em>no load</em> and short moves. Stop right away if the board resets or the servo shakes.</p>
+</div>
+
+<div class="box bad">
+  <strong class="t">3. Red and brown swapped</strong>
+  <p>Reversing power and ground can burn the servo instantly. Check the colors twice before you switch on.</p>
+</div>
+
+<div class="box bad">
+  <strong class="t">4. Supply + connected to the Arduino 5V or Vin pin</strong>
+  <p>Feeding the servo supply into the Arduino while USB is also connected pushes current back into the laptop. Only <strong>ground</strong> is shared.</p>
+</div>
+
+<div class="box warn">
+  <strong class="t">5. Thin wires and breadboard rails for servo power</strong>
+  <p>Breadboard strips and thin jumper wires are meant for about 1 A. Six MG996Rs can pull several amps. The wires heat up, voltage drops, and servos act weak or jittery. Use a screw terminal block or a servo power distribution board, with thick wire (18–20 AWG) from the supply. Breadboards are fine for the <strong>signal</strong> wires.</p>
+</div>
+
+<div class="box warn">
+  <strong class="t">6. Split breadboard power rails</strong>
+  <p>On many long breadboards the + and − rails are broken in the middle (look for a gap in the red/blue line). Servos on the far half get no power. Bridge the gap with a jumper or test it with a multimeter.</p>
+</div>
+
+<div class="box warn">
+  <strong class="t">7. Wiring while powered</strong>
+  <p>Always connect or change wires with the servo supply <strong>off</strong> and USB unplugged.</p>
+</div>
+
+<div class="box warn">
+  <strong class="t">8. Startup jump</strong>
+  <p>When the sketch starts, each servo jumps to its HOME angle (90°, gripper 60°). If the arm is in a very different position, it moves suddenly. Before power-on, put the arm near its home position by hand and keep hands and objects clear. The sketch already starts the servos one by one, 0.3 s apart, so the supply isn't hit all at once.</p>
+</div>
+
+<div class="box warn">
+  <strong class="t">9. Holding a servo at its end stop</strong>
+  <p>If a joint pushes against its mechanical limit or you hold it by hand, it draws stall current (about 2.5 A) and gets hot. That's why the code has angle limits. Calibrate them before you do real work.</p>
+</div>
+
+<div class="box warn">
+  <strong class="t">10. Using pins the code doesn't expect</strong>
+  <p>The sketches use D3, D5, D6, D9, D10 and D11. If you move a wire to another pin, change <code>PINS[]</code> in the sketch too. Don't use D0 or D1 (USB serial). On the Uno, the Servo library disables <code>analogWrite</code> on D9 and D10, which is fine here because they're used for servos.</p>
+</div>
+
+<h2>5. First power-up, step by step</h2>
+<ol>
+  <li>With everything unplugged, wire <strong>one</strong> servo: red to supply +, brown to supply −, orange to <strong>D3</strong>. Run a wire from supply − to Arduino GND.</li>
+  <li>Plug in USB. Upload <code>servo_test.ino</code> from the Arduino IDE.</li>
+  <li>Switch on the servo supply.</li>
+  <li>Open the Serial Monitor at <strong>115200</strong> baud with <strong>Newline</strong> selected. Type <code>0 90</code>, then <code>0 45</code>, then <code>0 135</code>. The servo should follow.</li>
+  <li>Add the other five servos one at a time. Test each one with its own channel (<code>1 90</code>, <code>2 90</code>, …).</li>
+  <li>Before you fit the arm's horns, type <code>c</code> to center all six at 90°. Then attach the horns in that position.</li>
+  <li>Upload <code>arm_controller_direct.ino</code>. In the Serial Monitor, type <code>PING</code>. It should reply <code>OK PONG</code>. Then type <code>SPEED 0.5</code> so the first moves are slow.</li>
+  <li>Close the Serial Monitor (only one program can use the port), then follow the Python steps in <code>README.md</code> (<code>teach.py --port COM3</code>).</li>
+</ol>
+
+<div class="box ok">
+  <strong class="t">Quick checklist before every power-on</strong>
+  <p>☐ Supply − is connected to Arduino GND</p>
+  <p>☐ No servo red wire touches the Arduino 5V pin</p>
+  <p>☐ Red and brown are on the right sides</p>
+  <p>☐ Arm is near its home position, and nothing is in the way</p>
+  <p>☐ The emergency switch can be reached</p>
+</div>
+
+<h2>6. Later: adding a PCA9685 board</h2>
+<p>If you add a PCA9685 later, the Arduino only needs 4 wires to it: <strong>5V → VCC</strong> (logic power), <strong>GND → GND</strong>, <strong>A4 → SDA</strong>, <strong>A5 → SCL</strong>. The servos plug into the board's channels 0–5. The external supply goes into the board's <strong>V+</strong> screw terminal. Then upload <code>arm_controller.ino</code> instead and install the "Adafruit PWM Servo Driver" library. The Python code stays the same.</p>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,718 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vision Data Flow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: same engineering bench report as arm_review.html. One reading column, the system map breaks wider. */
+:root {
+  --paper: #edf0f2;
+  --surface: #f8f9fa;
+  --ink: #16202a;
+  --muted: #56636f;
+  --rule: #cdd4da;
+  --accent: #2346a8;
+  --accent-soft: #dfe5f5;
+  --signal: #c8661b;
+  --crit: #b3261e; --crit-bg: #f6e1df;
+  --high: #9a5300; --high-bg: #f5e8d6;
+  --low: #3f6b4c;  --low-bg: #dfece3;
+  --display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --body: "Instrument Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0f141a; --surface: #161d25; --ink: #e4e9ee; --muted: #93a1ae; --rule: #2a3440;
+    --accent: #8ea8f0; --accent-soft: #1d2840; --signal: #f0a060;
+    --crit: #f08a80; --crit-bg: #3a1c1a; --high: #e9b062; --high-bg: #35270f;
+    --low: #9cc2a6; --low-bg: #182a1e;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0f141a; --surface: #161d25; --ink: #e4e9ee; --muted: #93a1ae; --rule: #2a3440;
+  --accent: #8ea8f0; --accent-soft: #1d2840; --signal: #f0a060;
+  --crit: #f08a80; --crit-bg: #3a1c1a; --high: #e9b062; --high-bg: #35270f;
+  --low: #9cc2a6; --low-bg: #182a1e;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--paper); color: var(--ink);
+  font: 16px/1.6 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1120px; margin: 0 auto; padding-block: 40px 80px; }
+.prose { max-width: 68ch; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; line-height: 1.05; }
+h1 { font-size: clamp(2.8rem, 7vw, 4.6rem); font-weight: 700; letter-spacing: -0.01em; }
+h2 { font-size: clamp(1.9rem, 4vw, 2.5rem); font-weight: 700; }
+h3 { font-size: 1.35rem; font-weight: 600; letter-spacing: 0.01em; }
+p { margin: 0; }
+code, .mono { font-family: var(--mono); font-size: 0.86em; }
+code { background: var(--accent-soft); color: var(--ink); padding: 1px 5px; border-radius: 3px; }
+.label {
+  font-family: var(--mono); font-size: 0.74rem; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--muted);
+}
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Header */
+header { display: grid; gap: 18px; padding-bottom: 28px; border-bottom: 2px solid var(--ink); }
+.lead { font-size: 1.12rem; color: var(--muted); max-width: 64ch; }
+.spec { display: flex; flex-wrap: wrap; gap: 8px 28px; }
+.spec div { display: grid; gap: 2px; }
+.spec b { font-family: var(--mono); font-weight: 500; font-size: 0.92rem; }
+nav { display: flex; flex-wrap: wrap; gap: 6px 18px; padding-top: 14px; }
+nav a { font-family: var(--mono); font-size: 0.82rem; text-decoration: none; color: var(--ink); }
+nav a:hover { color: var(--accent); }
+nav a span { color: var(--muted); margin-right: 6px; }
+
+section { padding-top: 64px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
+.sec-head { display: grid; gap: 8px; }
+
+/* System map */
+.filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.filters button {
+  font: 500 0.85rem var(--body); color: var(--ink); background: transparent;
+  border: 1px solid var(--rule); border-radius: 999px; padding: 6px 14px; cursor: pointer;
+}
+.filters button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.figure { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 16px; overflow-x: auto; }
+.figure svg { display: block; width: 100%; min-width: 820px; height: auto; }
+.figure svg text { fill: var(--ink); font-family: var(--body); font-size: 13px; }
+.figure svg .t { font-family: var(--display); font-size: 17px; font-weight: 600; }
+.figure svg .sm { font-size: 11px; fill: var(--muted); }
+.figure svg .m { font-family: var(--mono); font-size: 10.5px; }
+.figure svg .el { font-family: var(--mono); font-size: 10px; fill: var(--muted); }
+.figure svg .zl { font-family: var(--mono); font-size: 10px; letter-spacing: .08em; fill: var(--muted); }
+.zone { fill: none; stroke: var(--rule); stroke-width: 1.5; stroke-dasharray: 2 4; }
+.n rect.box { fill: var(--paper); stroke: var(--ink); stroke-width: 1.3; }
+.n.code rect.box { stroke: var(--accent); stroke-width: 1.8; }
+.n.plan rect.box { stroke: var(--muted); stroke-dasharray: 6 4; }
+.n rect.chip { fill: var(--surface); stroke: var(--rule); }
+.e path { fill: none; stroke: var(--ink); stroke-width: 1.6; }
+.e.plan path { stroke: var(--muted); stroke-dasharray: 6 4; }
+.e.miss path { stroke: var(--crit); stroke-dasharray: 3 4; }
+.e.miss text { fill: var(--crit); }
+.n, .e { transition: opacity .2s; }
+.dim { opacity: .14; }
+.map-legend { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: center; font-size: .88rem; color: var(--muted); }
+.sw { display: inline-block; width: 26px; height: 0; vertical-align: 4px; margin-right: 6px; border-top: 2px solid var(--ink); }
+.sw.plan { border-top: 2px dashed var(--muted); }
+.sw.miss { border-top: 2px dotted var(--crit); }
+.bx { display: inline-block; width: 18px; height: 12px; vertical-align: -1px; margin-right: 6px; border: 2px solid var(--accent); border-radius: 2px; }
+.bx.plan { border: 2px dashed var(--muted); }
+.figcap { color: var(--muted); font-size: 0.9rem; max-width: 84ch; }
+
+.figure svg .nb { fill: var(--accent); font-weight: 700; font-size: 11px; }
+.nb {
+  display: inline-grid; place-items: center; min-width: 1.35em; height: 1.35em; padding: 0 .2em;
+  border-radius: 999px; background: var(--accent-soft); color: var(--accent);
+  font: 600 .72rem/1 var(--mono); vertical-align: .08em;
+}
+
+/* Journey */
+.journey { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--ink); }
+.journey li {
+  display: grid; grid-template-columns: 7.5rem minmax(0, 1fr) minmax(0, 14rem);
+  gap: 6px 24px; padding: 16px 0; border-bottom: 1px solid var(--rule); align-items: baseline;
+}
+.journey .when { font-family: var(--display); font-weight: 600; font-size: 1.35rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.journey .what { display: grid; gap: 4px; }
+.journey .where { font-family: var(--mono); font-size: .78rem; color: var(--muted); }
+.journey li.branch .when { color: var(--accent); }
+
+/* Vision pipeline */
+.pipe { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; border-top: 2px solid var(--ink); }
+.pipe div { padding: 16px 18px 0 0; display: grid; gap: 6px; align-content: start; }
+.pipe div + div { padding-left: 18px; border-left: 1px solid var(--rule); }
+.pipe .k { font-family: var(--mono); font-size: 0.74rem; color: var(--accent); letter-spacing: 0.06em; text-transform: uppercase; }
+.pipe b { font-family: var(--display); font-size: 1.5rem; font-weight: 600; line-height: 1.1; }
+.pipe p { font-size: .92rem; color: var(--muted); }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
+pre {
+  margin: 0; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px;
+  padding: 14px 16px; overflow-x: auto; font: 0.82rem/1.55 var(--mono); color: var(--ink);
+}
+pre .c { color: var(--muted); }
+pre .h { color: var(--accent); }
+.assume {
+  background: var(--surface); border: 1px solid var(--rule); border-radius: 6px;
+  padding: 14px 18px; display: grid; gap: 4px; max-width: 84ch;
+}
+.assume.warn { border-color: var(--crit); }
+.assume.warn .label { color: var(--crit); }
+
+/* Components */
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 14px; }
+.card {
+  background: var(--surface); border: 1px solid var(--rule); border-radius: 6px;
+  padding: 16px; display: grid; gap: 8px; align-content: start;
+}
+.card .top { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.card h3 { font-size: 1.3rem; }
+.card p { font-size: .92rem; }
+.card dl { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; font-size: .84rem; }
+.card dt { font-family: var(--mono); font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding-top: 2px; }
+.card dd { margin: 0; overflow-wrap: anywhere; }
+.pill {
+  font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.05em; text-transform: uppercase;
+  padding: 2px 8px; border-radius: 3px; white-space: nowrap;
+}
+.pill.built { background: var(--low-bg); color: var(--low); }
+.pill.plan { background: var(--high-bg); color: var(--high); }
+.pill.miss { background: var(--crit-bg); color: var(--crit); }
+
+/* Connections */
+.tbl { overflow-x: auto; border-top: 2px solid var(--ink); }
+table { width: 100%; border-collapse: collapse; min-width: 760px; font-size: .9rem; }
+th, td { text-align: left; padding: 10px 12px 10px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-family: var(--mono); font-size: .72rem; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+td.no { font-family: var(--mono); color: var(--accent); width: 2.4rem; }
+td.ft { white-space: nowrap; font-weight: 600; }
+td .mono { color: var(--muted); }
+
+/* Build order */
+.steps { margin: 0; padding: 0; list-style: none; counter-reset: s; display: grid; gap: 14px; max-width: 80ch; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: 10px; }
+.steps li::before {
+  content: counter(s); font-family: var(--display); font-weight: 700; font-size: 1.3rem;
+  color: var(--accent); line-height: 1.3;
+}
+
+footer { margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--rule); color: var(--muted); font-size: 0.88rem; display: grid; gap: 6px; }
+
+@media (max-width: 760px) {
+  .two { grid-template-columns: minmax(0, 1fr); }
+  .journey li { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .pipe { grid-template-columns: minmax(0, 1fr); }
+  .pipe div, .pipe div + div { padding: 14px 0; border-left: 0; border-bottom: 1px solid var(--rule); }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <span class="label">System explainer &middot; 17 October 2026</span>
+  <h1>Vision Data Flow</h1>
+  <p class="lead">How the camera will see each object, how its answer travels through the vision code, the agent and the second brain, and how it ends up as servo movement on the Arduino. Parts that already exist in the code are marked apart from parts that are still planned.</p>
+  <div class="spec">
+    <div><span class="label">Camera</span><b>1080p USB webcam</b></div>
+    <div><span class="label">Model</span><b>MobileNet classifier</b></div>
+    <div><span class="label">Hand-off</span><b>confidence &lt; 0.80</b></div>
+    <div><span class="label">Arduino link</span><b>USB serial, 115200</b></div>
+    <div><span class="label">Vision status</span><b>planned, typed in by hand today</b></div>
+  </div>
+  <nav aria-label="Sections">
+    <a href="#map"><span>A</span>The whole flow</a>
+    <a href="#journey"><span>B</span>One object, step by step</a>
+    <a href="#vision"><span>C</span>Inside the vision step</a>
+    <a href="#parts"><span>D</span>Every component</a>
+    <a href="#links"><span>E</span>Every connection</a>
+    <a href="#build"><span>F</span>Build order</a>
+  </nav>
+</header>
+
+<!-- A. Map -->
+<section id="map">
+  <div class="sec-head">
+    <span class="label">A &middot; System map</span>
+    <h2>The whole flow on one page</h2>
+    <p class="prose">Hardware on the left, the Arduino in the middle, the laptop on the right and the Claude API on the internet at the far right. Every connection has a number, and section E explains each number. Use the buttons to show one route at a time.</p>
+  </div>
+
+  <div class="filters" role="group" aria-label="Show a route">
+    <button type="button" data-show="all" aria-pressed="true">Whole system</button>
+    <button type="button" data-show="f" aria-pressed="false">Fast path (confidence &ge; 0.80)</button>
+    <button type="button" data-show="s" aria-pressed="false">Slow path (agent decides)</button>
+    <button type="button" data-show="h" aria-pressed="false">Human correction</button>
+  </div>
+
+  <div class="figure">
+    <svg viewBox="0 0 1130 600" role="img" aria-labelledby="map-title map-desc">
+      <title id="map-title">System map of the sorting line</title>
+      <desc id="map-desc">The camera sends frames to the vision code on the laptop. Vision passes its top three labels and confidence to main.py. At 0.80 or above, main.py tells arm.py to pick the object, and arm.py sends serial commands to the Arduino, which drives the six servos. Below 0.80, the agent reads notes from the second brain vault and asks the Claude API, then returns a decision. If the agent is unsure, a human answers and the correction is saved in the vault. Every decision is logged in the vault.</desc>
+      <defs>
+        <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--ink)"/></marker>
+        <marker id="ahm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--muted)"/></marker>
+        <marker id="ahc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--crit)"/></marker>
+      </defs>
+
+      <!-- zones -->
+      <text class="zl" x="20" y="30">CONVEYOR LINE</text>
+      <text class="zl" x="300" y="560">CONTROLLER</text>
+      <rect class="zone" x="540" y="14" width="420" height="576" rx="10"/>
+      <text class="zl" x="556" y="32">LAPTOP &middot; PYTHON</text>
+      <text class="zl" x="1000" y="190">INTERNET</text>
+
+      <!-- ===== nodes ===== -->
+      <g class="n plan" data-p="f s h">
+        <rect class="box" x="20" y="44" width="180" height="60" rx="5"/>
+        <text class="t" x="34" y="68">Camera</text>
+        <text class="sm" x="34" y="88">1080p USB webcam, in a hood</text>
+      </g>
+      <g class="n plan" data-p="f s h">
+        <rect class="box" x="20" y="150" width="180" height="80" rx="5"/>
+        <text class="t" x="34" y="174">Conveyor belt</text>
+        <text class="sm" x="34" y="194">object stops at the pick point</text>
+        <text class="sm" x="34" y="212">IR beam across the belt</text>
+      </g>
+      <g class="n plan" data-p="f s h">
+        <rect class="box" x="20" y="290" width="180" height="56" rx="5"/>
+        <text class="t" x="34" y="314">Belt motor</text>
+        <text class="sm" x="34" y="333">motor driver, no code yet</text>
+      </g>
+      <g class="n code" data-p="f s h">
+        <rect class="box" x="20" y="400" width="180" height="72" rx="5"/>
+        <text class="t" x="34" y="424">Arm &middot; 6 &times; MG996R</text>
+        <text class="sm" x="34" y="443">base, shoulder, elbow,</text>
+        <text class="sm" x="34" y="459">wrist pitch, wrist roll, gripper</text>
+      </g>
+      <g class="n code" data-p="f s h">
+        <rect class="box" x="20" y="530" width="180" height="56" rx="5"/>
+        <text class="t" x="34" y="554">Bins A&ndash;D</text>
+        <text class="m" x="34" y="573" style="fill:var(--muted)">bin_A &hellip; bin_D</text>
+      </g>
+
+      <g class="n code" data-p="f s h">
+        <rect class="box" x="300" y="260" width="140" height="280" rx="5"/>
+        <text class="t" x="314" y="286">Arduino Uno</text>
+        <text class="m" x="314" y="308">arm_controller_</text>
+        <text class="m" x="314" y="322">direct.ino</text>
+        <text class="sm" x="314" y="348">carries out commands,</text>
+        <text class="sm" x="314" y="364">never decides</text>
+        <text class="sm" x="314" y="398">servo signal pins</text>
+        <text class="m" x="314" y="414">D3 D5 D6</text>
+        <text class="m" x="314" y="428">D9 D10 D11</text>
+        <text class="sm" x="314" y="462">servo power from an</text>
+        <text class="sm" x="314" y="478">external 5&ndash;6 V supply,</text>
+        <text class="sm" x="314" y="494">common GND</text>
+      </g>
+
+      <g class="n plan" data-p="f s h">
+        <rect class="box" x="560" y="44" width="380" height="116" rx="5"/>
+        <text class="t" x="576" y="68">Vision processing</text>
+        <text class="m" x="576" y="88" style="fill:var(--muted)">vision.py (planned) &middot; OpenCV + MobileNet</text>
+        <rect class="chip" x="576" y="110" width="78" height="32" rx="4"/>
+        <text class="m" x="615" y="130" text-anchor="middle">capture</text>
+        <rect class="chip" x="666" y="110" width="78" height="32" rx="4"/>
+        <text class="m" x="705" y="130" text-anchor="middle">crop+resize</text>
+        <rect class="chip" x="756" y="110" width="78" height="32" rx="4"/>
+        <text class="m" x="795" y="130" text-anchor="middle">model</text>
+        <rect class="chip" x="846" y="110" width="78" height="32" rx="4"/>
+        <text class="m" x="885" y="130" text-anchor="middle">top-3</text>
+        <path d="M654,126 H664 M744,126 H754 M834,126 H844" style="stroke:var(--muted);stroke-width:1.4" marker-end="url(#ahm)"/>
+      </g>
+
+      <g class="n code" data-p="f s h">
+        <rect class="box" x="560" y="200" width="170" height="90" rx="5"/>
+        <text class="t" x="574" y="224">main.py &middot; process()</text>
+        <text class="m" x="574" y="246">confidence &ge; 0.80 ?</text>
+        <text class="sm" x="574" y="266">yes &rarr; arm &middot; no &rarr; agent</text>
+      </g>
+
+      <g class="n code" data-p="s h">
+        <rect class="box" x="800" y="200" width="140" height="90" rx="5"/>
+        <text class="t" x="814" y="224">Agent</text>
+        <text class="m" x="814" y="246">agent.py</text>
+        <text class="m" x="814" y="262">Agent.decide()</text>
+      </g>
+
+      <g class="n code" data-p="s h">
+        <rect class="box" x="1000" y="200" width="120" height="90" rx="5"/>
+        <text class="t" x="1014" y="224">Claude API</text>
+        <text class="m" x="1014" y="246" style="fill:var(--muted);font-size:9px">claude-sonnet-5-5</text>
+        <text class="sm" x="1014" y="266">over HTTPS</text>
+      </g>
+
+      <g class="n code" data-p="f s h">
+        <rect class="box" x="800" y="340" width="140" height="140" rx="5"/>
+        <text class="t" x="814" y="364">Second brain</text>
+        <text class="sm" x="814" y="382">vault/ &middot; Obsidian</text>
+        <text class="m" x="814" y="404">classes/</text>
+        <text class="m" x="814" y="419">rules/active</text>
+        <text class="m" x="814" y="434">rules/proposed</text>
+        <text class="m" x="814" y="449">decisions/</text>
+        <text class="m" x="814" y="464">corrections/</text>
+      </g>
+
+      <g class="n code" data-p="h">
+        <rect class="box" x="640" y="340" width="80" height="70" rx="5"/>
+        <text class="t" x="652" y="364">Human</text>
+        <text class="m" x="652" y="383" style="font-size:9.5px">ask_human()</text>
+        <text class="sm" x="652" y="399">at the laptop</text>
+      </g>
+
+      <g class="n code" data-p="f s h">
+        <rect class="box" x="560" y="470" width="170" height="70" rx="5"/>
+        <text class="t" x="574" y="494">arm.py</text>
+        <text class="m" x="574" y="514">pick_and_place(bin)</text>
+        <text class="sm" x="574" y="530">waits for DONE each move</text>
+      </g>
+
+      <!-- ===== edges ===== -->
+      <g class="e plan" data-p="f s h">
+        <path d="M200,74 H558" marker-end="url(#ahm)"/>
+        <text class="el" x="380" y="66" text-anchor="middle"><tspan class="nb">1</tspan> USB video &middot; frames</text>
+      </g>
+      <g class="e plan" data-p="f s h">
+        <path d="M110,104 V148" marker-end="url(#ahm)" style="stroke-dasharray:2 4"/>
+        <text class="el" x="118" y="131"><tspan class="nb">2</tspan> looks down</text>
+      </g>
+      <g class="e plan" data-p="f s h">
+        <path d="M200,214 H250 V300 H298" marker-end="url(#ahm)"/>
+        <text class="el" x="246" y="264" text-anchor="end"><tspan class="nb">3</tspan> IR signal</text>
+      </g>
+      <g class="e plan" data-p="f s h">
+        <path d="M300,322 H202" marker-end="url(#ahm)"/>
+        <text class="el" x="250" y="314" text-anchor="middle"><tspan class="nb">4</tspan> motor PWM</text>
+      </g>
+      <g class="e" data-p="f s h">
+        <path d="M300,436 H202" marker-end="url(#ah)"/>
+        <text class="el" x="250" y="428" text-anchor="middle"><tspan class="nb">5</tspan> 6 &times; PWM</text>
+        <text class="el" x="250" y="452" text-anchor="middle">D3&ndash;D11</text>
+      </g>
+      <g class="e" data-p="f s h">
+        <path d="M110,472 V528" marker-end="url(#ah)"/>
+        <text class="el" x="118" y="505"><tspan class="nb">6</tspan> drops object</text>
+      </g>
+      <g class="e plan" data-p="f s h">
+        <path d="M370,258 V244 H558" marker-start="url(#ahm)" marker-end="url(#ahm)"/>
+        <text class="el" x="380" y="236"><tspan class="nb">7</tspan> SEEN / BELT STOP&middot;GO</text>
+      </g>
+      <g class="e" data-p="f s h">
+        <path d="M645,160 V198" marker-end="url(#ah)"/>
+        <text class="el" x="653" y="184"><tspan class="nb">8</tspan> vision dict</text>
+      </g>
+      <g class="e miss" data-p="s h">
+        <path d="M885,160 V198" marker-end="url(#ahc)"/>
+        <text class="el" x="877" y="184" text-anchor="end"><tspan class="nb">9</tspan> image (not sent)</text>
+      </g>
+      <g class="e" data-p="s h">
+        <path d="M730,232 H798" marker-end="url(#ah)"/>
+        <text class="el" x="765" y="225" text-anchor="middle"><tspan class="nb">10</tspan> &lt; 0.80</text>
+      </g>
+      <g class="e" data-p="s h">
+        <path d="M800,262 H732" marker-end="url(#ah)"/>
+        <text class="el" x="765" y="280" text-anchor="middle"><tspan class="nb">11</tspan> Decision</text>
+      </g>
+      <g class="e" data-p="s h">
+        <path d="M940,232 H998" marker-end="url(#ah)"/>
+        <path d="M1000,262 H942" marker-end="url(#ah)"/>
+        <text class="el" x="970" y="225" text-anchor="middle"><tspan class="nb">12</tspan> request</text>
+        <text class="el" x="970" y="280" text-anchor="middle">reply</text>
+      </g>
+      <g class="e" data-p="s h">
+        <path d="M830,292 V338" marker-start="url(#ah)" marker-end="url(#ah)"/>
+        <text class="el" x="838" y="319"><tspan class="nb">13</tspan> reads &middot; proposes</text>
+      </g>
+      <g class="e" data-p="h">
+        <path d="M680,290 V338" marker-end="url(#ah)"/>
+        <text class="el" x="688" y="319"><tspan class="nb">14</tspan> ask_user</text>
+      </g>
+      <g class="e" data-p="h">
+        <path d="M640,375 H577" marker-end="url(#ah)"/>
+        <text class="el" x="608" y="368" text-anchor="middle"><tspan class="nb">15</tspan> answer</text>
+      </g>
+      <g class="e" data-p="f s h">
+        <path d="M575,290 V468" marker-end="url(#ah)"/>
+        <text class="el" x="583" y="446"><tspan class="nb">16</tspan> label &rarr; bin</text>
+      </g>
+      <g class="e" data-p="h">
+        <path d="M720,375 H798" marker-end="url(#ah)"/>
+        <text class="el" x="760" y="368" text-anchor="middle"><tspan class="nb">17</tspan> correction</text>
+      </g>
+      <g class="e" data-p="f s h">
+        <path d="M560,490 H442" marker-end="url(#ah)"/>
+        <text class="el" x="500" y="482" text-anchor="middle"><tspan class="nb">18</tspan> POSE/SPEED/HOME</text>
+      </g>
+      <g class="e" data-p="f s h">
+        <path d="M440,522 H558" marker-end="url(#ah)"/>
+        <text class="el" x="500" y="540" text-anchor="middle"><tspan class="nb">19</tspan> OK/DONE/ERR</text>
+        <text class="el" x="500" y="556" text-anchor="middle">USB serial 115200</text>
+      </g>
+      <g class="e" data-p="f s h">
+        <path d="M730,505 H870 V482" marker-end="url(#ah)"/>
+        <text class="el" x="800" y="498" text-anchor="middle"><tspan class="nb">20</tspan> log_decision</text>
+      </g>
+    </svg>
+  </div>
+
+  <div class="map-legend">
+    <span><span class="bx"></span>Exists in the code</span>
+    <span><span class="bx plan"></span>Planned, not built</span>
+    <span><span class="sw"></span>Connection works in the code today</span>
+    <span><span class="sw plan"></span>Planned connection</span>
+    <span><span class="sw miss"></span>Missing link (should exist)</span>
+  </div>
+  <p class="figcap">"Works in the code" means the Python and firmware exist and run in dry-run mode. None of it has been tested on real hardware. Connections <span class="nb">3</span>, <span class="nb">4</span> and <span class="nb">7</span> all go over the same USB cable as <span class="nb">18</span> and <span class="nb">19</span>; they are drawn apart only to show who sends what.</p>
+</section>
+
+<!-- B. Journey -->
+<section id="journey">
+  <div class="sec-head">
+    <span class="label">B &middot; Timeline</span>
+    <h2>One object, step by step</h2>
+    <p class="prose">This follows a single object from the belt to its bin. Times are estimates for a laptop CPU and slow, safe servo speed. The circled numbers match the map.</p>
+  </div>
+
+  <ol class="journey">
+    <li>
+      <span class="when">0 s</span>
+      <div class="what"><strong>The object rides the belt.</strong><p>Someone places it on the moving belt. The camera hood keeps the light steady.</p></div>
+      <span class="where">belt, motor <span class="nb">4</span></span>
+    </li>
+    <li>
+      <span class="when">~5 s</span>
+      <div class="what"><strong>The IR beam breaks at the pick point.</strong><p>The Arduino stops the belt at once and sends <code>SEEN</code> to the laptop, so the photo is taken of a still object.</p></div>
+      <span class="where"><span class="nb">3</span> &rarr; Arduino &rarr; <span class="nb">7</span></span>
+    </li>
+    <li>
+      <span class="when">+0.1 s</span>
+      <div class="what"><strong>Vision looks and guesses.</strong><p>One frame is captured, cropped to the belt, resized and passed to the model. Out comes the top three labels with a confidence for each, plus a saved photo ID.</p></div>
+      <span class="where"><span class="nb">1</span> &rarr; vision &rarr; <span class="nb">8</span></span>
+    </li>
+    <li>
+      <span class="when">+0 s</span>
+      <div class="what"><strong><code>process()</code> checks the confidence.</strong><p>At 0.80 or above it trusts vision and goes straight to the arm. This is the fast path, and it should cover most objects.</p></div>
+      <span class="where">main.py:51</span>
+    </li>
+    <li class="branch">
+      <span class="when">+3&ndash;8 s</span>
+      <div class="what"><strong>Below 0.80, the agent decides.</strong><p>It lists the classes, reads their notes and the active rules from the vault, sends that to Claude, and returns a <code>Decision</code>: label, confidence, reason, and whether to ask a person.</p></div>
+      <span class="where"><span class="nb">10</span> <span class="nb">12</span> <span class="nb">13</span> <span class="nb">11</span></span>
+    </li>
+    <li class="branch">
+      <span class="when">+ human</span>
+      <div class="what"><strong>If the agent is unsure, a person answers.</strong><p>The terminal shows the agent's guess. If the person types a different class, it is saved to <code>corrections/</code>, and that is how the second brain learns.</p></div>
+      <span class="where"><span class="nb">14</span> <span class="nb">15</span> <span class="nb">17</span></span>
+    </li>
+    <li>
+      <span class="when">+6&ndash;10 s</span>
+      <div class="what"><strong>The arm picks and places.</strong><p>The label is mapped to a bin pose. <code>arm.py</code> sends <code>POSE</code> commands for above-pick, pick, gripper close, bin, gripper open and home, and waits for <code>DONE</code> after each one.</p></div>
+      <span class="where"><span class="nb">16</span> <span class="nb">18</span> <span class="nb">19</span> <span class="nb">5</span> <span class="nb">6</span></span>
+    </li>
+    <li>
+      <span class="when">+0 s</span>
+      <div class="what"><strong>Log it and start the belt again.</strong><p>The decision goes into <code>decisions/</code> in the vault, then the laptop sends <code>BELT GO</code>.</p></div>
+      <span class="where"><span class="nb">20</span> <span class="nb">7</span></span>
+    </li>
+  </ol>
+  <p class="figcap">Fast path: about 10&ndash;15 s per object. Slow path: add 3&ndash;8 s for the agent, and more if a person has to answer.</p>
+</section>
+
+<!-- C. Vision -->
+<section id="vision">
+  <div class="sec-head">
+    <span class="label">C &middot; Computer vision</span>
+    <h2>Inside the vision step</h2>
+    <p class="prose">The vision code has one job: turn a camera frame into a short list of guesses with confidences. It does not move anything and it does not remember anything. Those jobs belong to the arm and the second brain.</p>
+  </div>
+
+  <div class="pipe">
+    <div><span class="k">1 &middot; capture</span><b>Grab one frame</b><p><code>cv2.VideoCapture(0)</code> reads from the webcam. A frame is taken only after <code>SEEN</code>, so the object is still and centred.</p></div>
+    <div><span class="k">2 &middot; crop + resize</span><b>Keep only the belt</b><p>A fixed box (about 12 &times; 14 cm of belt) is cut out and scaled to 224 &times; 224 pixels, the size the model was trained on.</p></div>
+    <div><span class="k">3 &middot; model</span><b>MobileNet guesses</b><p>A small network, trained on Colab with 200&ndash;300 photos per class, gives a score for every known class.</p></div>
+    <div><span class="k">4 &middot; top-3</span><b>Package the answer</b><p>The three best labels and their confidences, plus the ID of the saved photo, are returned as one dictionary.</p></div>
+  </div>
+
+  <div class="two">
+    <div style="display:grid;gap:10px;align-content:start">
+      <h3>The one wiring point</h3>
+      <p>Today <code>manual_vision()</code> in <code>main.py:31</code> asks you to type the result. It already returns the exact shape the rest of the code expects, so the camera can replace it without touching the agent, the vault or the arm.</p>
+      <pre><span class="c"># what process() receives (works today)</span>
+vision = {
+  <span class="h">"top"</span>: [(<span class="h">"B"</span>, 0.55), (<span class="h">"C"</span>, 0.40), (<span class="h">"A"</span>, 0.03)],
+  <span class="h">"image_id"</span>: <span class="h">"2026-10-17_1412_007.jpg"</span>,
+}</pre>
+    </div>
+    <div style="display:grid;gap:10px;align-content:start">
+      <h3>A sketch of vision.py</h3>
+      <p>This is a plan, not working code. The change in <code>main.py</code> is one line: call <code>vision.classify()</code> where <code>manual_vision()</code> is called now.</p>
+      <pre><span class="c"># vision.py (planned)</span>
+cam = cv2.VideoCapture(0)
+
+def classify():
+    ok, frame = cam.read()
+    roi = frame[Y0:Y1, X0:X1]        <span class="c"># belt area only</span>
+    x = cv2.resize(roi, (224, 224))
+    probs = model(x)                 <span class="c"># one score per class</span>
+    top = sorted(zip(CLASSES, probs),
+                 key=lambda p: -p[1])[:3]
+    return {"top": top, "image_id": save(frame)}</pre>
+    </div>
+  </div>
+
+  <div class="two">
+    <div class="assume">
+      <span class="label">Why a classifier, not YOLO</span>
+      <p>Only one object sits under the camera at a time, always in the same spot, so you only need to know <em>what</em> it is, not <em>where</em>. MobileNet with transfer learning trains fast on a few hundred photos and runs in well under 0.2 s on a laptop CPU. Switch to YOLO-nano only if objects can land anywhere on the belt, because then the arm needs a position too.</p>
+    </div>
+    <div class="assume">
+      <span class="label">What makes the confidence trustworthy</span>
+      <p>A dark matte belt, LED strips behind a diffuser, and a hood that blocks room light. Then set the 0.80 threshold from a test set: check what share of answers above 0.80 are actually right. Settle the mismatch first: the report's goal 3 says 70%, but <code>config.json</code> says 0.80.</p>
+    </div>
+  </div>
+
+  <div class="assume warn">
+    <span class="label">The missing link <span class="nb">9</span></span>
+    <p>The agent only ever sees label names and numbers like <code>B 0.55</code>. It never sees the photo, so the second brain can't help with what the object actually looks like, and it can't learn a brand-new class. The fix: send the saved photo (or a short description of it) to the agent, and later store an <em>embedding</em>, a numeric fingerprint of each corrected photo, in the vault so new objects can be matched against past corrections.</p>
+  </div>
+</section>
+
+<!-- D. Components -->
+<section id="parts">
+  <div class="sec-head">
+    <span class="label">D &middot; Components</span>
+    <h2>Every component and its role</h2>
+    <p class="prose">A short rule of thumb: the laptop thinks, the Arduino carries out orders, and the vault remembers.</p>
+  </div>
+
+  <div class="cards">
+    <article class="card">
+      <div class="top"><h3>Camera</h3><span class="pill plan">planned</span></div>
+      <p>The eyes. It films the pick point from above, inside a hood with steady LED light.</p>
+      <dl><dt>Runs on</dt><dd>USB to the laptop</dd><dt>Sends</dt><dd>video frames <span class="nb">1</span></dd></dl>
+    </article>
+    <article class="card">
+      <div class="top"><h3>Vision processing</h3><span class="pill plan">planned</span></div>
+      <p>Turns one frame into the three best guesses with confidences. Fast (under 0.2 s), but it knows only the classes it was trained on.</p>
+      <dl><dt>File</dt><dd class="mono">vision.py (new)</dd><dt>Sends</dt><dd>vision dict <span class="nb">8</span></dd></dl>
+    </article>
+    <article class="card">
+      <div class="top"><h3>process()</h3><span class="pill built">in code</span></div>
+      <p>The traffic controller. It checks confidence, calls the agent only when needed, asks the human when the agent asks for help, chooses the bin and logs the result.</p>
+      <dl><dt>File</dt><dd class="mono">main.py:47</dd><dt>Talks to</dt><dd><span class="nb">8</span> <span class="nb">10</span> <span class="nb">11</span> <span class="nb">14</span> <span class="nb">15</span> <span class="nb">16</span> <span class="nb">20</span></dd></dl>
+    </article>
+    <article class="card">
+      <div class="top"><h3>Agent</h3><span class="pill built">in code</span></div>
+      <p>The slow, careful thinker for unclear cases. It reads the vault through tools, reasons with Claude, and returns a label with a reason. It can propose new rules but can't make them active.</p>
+      <dl><dt>File</dt><dd class="mono">agent.py</dd><dt>Tools</dt><dd class="mono">list_classes, read_class_note, read_rules, propose_rule, submit_decision</dd></dl>
+    </article>
+    <article class="card">
+      <div class="top"><h3>Claude API</h3><span class="pill built">in code</span></div>
+      <p>The language model behind the agent, reached over the internet. It needs an API key, and it is the only part outside the room.</p>
+      <dl><dt>Model</dt><dd class="mono">CLAUDE_MODEL, default claude-sonnet-5-5</dd><dt>Fallback</dt><dd><code>--agent offline</code></dd></dl>
+    </article>
+    <article class="card">
+      <div class="top"><h3>Second brain</h3><span class="pill built">in code</span></div>
+      <p>The memory: plain Markdown notes you can open in Obsidian. It holds class notes, active and proposed rules, every decision and every human correction.</p>
+      <dl><dt>File</dt><dd class="mono">vault.py &rarr; vault/</dd><dt>Written by</dt><dd>agent <span class="nb">13</span>, human <span class="nb">17</span>, log <span class="nb">20</span></dd></dl>
+    </article>
+    <article class="card">
+      <div class="top"><h3>Human</h3><span class="pill built">in code</span></div>
+      <p>The teacher. A person answers only when the agent is unsure, and each answer that differs from the agent's guess becomes a correction in the vault.</p>
+      <dl><dt>Function</dt><dd class="mono">ask_human()</dd><dt>Approves</dt><dd>proposed rules (moves them by hand)</dd></dl>
+    </article>
+    <article class="card">
+      <div class="top"><h3>arm.py</h3><span class="pill built">in code</span></div>
+      <p>The translator. It turns "put this in bin B" into a series of saved poses and serial commands, and waits for each move to finish.</p>
+      <dl><dt>Poses</dt><dd class="mono">poses.json (teach.py)</dd><dt>Sends</dt><dd><span class="nb">18</span>, reads <span class="nb">19</span></dd></dl>
+    </article>
+    <article class="card">
+      <div class="top"><h3>Arduino Uno</h3><span class="pill built">in code</span></div>
+      <p>The hands' nervous system. It reads text commands, moves the six servos smoothly within safe angle limits, and later will also run the belt motor and read the IR sensor.</p>
+      <dl><dt>Sketch</dt><dd class="mono">arm_controller_direct.ino</dd><dt>Pins</dt><dd class="mono">D3 D5 D6 D9 D10 D11</dd></dl>
+    </article>
+    <article class="card">
+      <div class="top"><h3>Arm + servos</h3><span class="pill built">in code</span></div>
+      <p>The hands: six MG996R servos running on their own 5&ndash;6 V supply, with ground shared with the Arduino.</p>
+      <dl><dt>Gets</dt><dd>PWM 50 Hz, 600&ndash;2400 &micro;s <span class="nb">5</span></dd><dt>Home</dt><dd class="mono">90&deg; &times; 5, gripper 60&deg;</dd></dl>
+    </article>
+    <article class="card">
+      <div class="top"><h3>Belt, motor, IR</h3><span class="pill plan">planned</span></div>
+      <p>Bring each object to the same spot and stop it there. The firmware has no belt or IR commands yet.</p>
+      <dl><dt>Needs</dt><dd><code>SEEN</code>, <code>BELT</code> commands, one free PWM pin</dd></dl>
+    </article>
+  </div>
+</section>
+
+<!-- E. Connections -->
+<section id="links">
+  <div class="sec-head">
+    <span class="label">E &middot; Connections</span>
+    <h2>Every connection, numbered</h2>
+    <p class="prose">What travels on each line of the map, in what form, and where it lives in the code.</p>
+  </div>
+
+  <div class="tbl">
+    <table>
+      <thead><tr><th>#</th><th>From &rarr; to</th><th>What travels</th><th>How</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td class="no"><span class="nb">1</span></td><td class="ft">Camera &rarr; Vision</td><td>Video frames, 1920 &times; 1080</td><td>USB webcam, <span class="mono">cv2.VideoCapture</span></td><td><span class="pill plan">planned</span></td></tr>
+        <tr><td class="no"><span class="nb">2</span></td><td class="ft">Camera &rarr; Belt</td><td>The camera's view of the pick point</td><td>Mounted in the hood, looking straight down</td><td><span class="pill plan">planned</span></td></tr>
+        <tr><td class="no"><span class="nb">3</span></td><td class="ft">IR sensor &rarr; Arduino</td><td>"Something is at the pick point"</td><td>Digital input pin, HIGH/LOW</td><td><span class="pill plan">planned</span></td></tr>
+        <tr><td class="no"><span class="nb">4</span></td><td class="ft">Arduino &rarr; Belt motor</td><td>Belt speed and stop</td><td>PWM pin to a motor driver</td><td><span class="pill plan">planned</span></td></tr>
+        <tr><td class="no"><span class="nb">5</span></td><td class="ft">Arduino &rarr; Servos</td><td>Target angle for each joint</td><td>PWM 50 Hz, 600&ndash;2400 &micro;s on <span class="mono">D3 D5 D6 D9 D10 D11</span></td><td><span class="pill built">in code</span></td></tr>
+        <tr><td class="no"><span class="nb">6</span></td><td class="ft">Arm &rarr; Bin</td><td>The object itself</td><td>Gripper opens over the bin pose</td><td><span class="pill built">in code</span></td></tr>
+        <tr><td class="no"><span class="nb">7</span></td><td class="ft">Arduino &harr; process()</td><td><span class="mono">SEEN</span> up, <span class="mono">BELT STOP</span> / <span class="mono">BELT GO</span> down</td><td>Same USB serial line, new commands</td><td><span class="pill plan">planned</span></td></tr>
+        <tr><td class="no"><span class="nb">8</span></td><td class="ft">Vision &rarr; process()</td><td>Top-3 labels + confidence + <span class="mono">image_id</span></td><td>Python dict, <span class="mono">main.py:47</span></td><td><span class="pill built">in code</span></td></tr>
+        <tr><td class="no"><span class="nb">9</span></td><td class="ft">Vision &rarr; Agent</td><td>The photo, or a description of it</td><td>Not sent today; the agent sees labels only</td><td><span class="pill miss">missing</span></td></tr>
+        <tr><td class="no"><span class="nb">10</span></td><td class="ft">process() &rarr; Agent</td><td>The vision dict, only when confidence &lt; 0.80</td><td><span class="mono">agent.decide(vision)</span>, <span class="mono">main.py:52</span></td><td><span class="pill built">in code</span></td></tr>
+        <tr><td class="no"><span class="nb">11</span></td><td class="ft">Agent &rarr; process()</td><td>Label, confidence, reason, <span class="mono">ask_user</span>, source</td><td><span class="mono">Decision</span> dataclass</td><td><span class="pill built">in code</span></td></tr>
+        <tr><td class="no"><span class="nb">12</span></td><td class="ft">Agent &harr; Claude API</td><td>Prompt and tool results up; tool calls and the final decision down</td><td>HTTPS, Messages API with tools, up to 6 turns</td><td><span class="pill built">in code</span></td></tr>
+        <tr><td class="no"><span class="nb">13</span></td><td class="ft">Agent &harr; Second brain</td><td>Class notes and active rules read; new rules proposed</td><td>Tool calls to <span class="mono">vault.py</span>; writes only to <span class="mono">rules/proposed</span></td><td><span class="pill built">in code</span></td></tr>
+        <tr><td class="no"><span class="nb">14</span></td><td class="ft">process() &rarr; Human</td><td>The agent's suggestion</td><td>Terminal prompt, <span class="mono">ask_human()</span></td><td><span class="pill built">in code</span></td></tr>
+        <tr><td class="no"><span class="nb">15</span></td><td class="ft">Human &rarr; process()</td><td>The correct class (Enter = agree)</td><td>Typed answer</td><td><span class="pill built">in code</span></td></tr>
+        <tr><td class="no"><span class="nb">16</span></td><td class="ft">process() &rarr; arm.py</td><td>Bin pose name, e.g. <span class="mono">bin_B</span>; unknown classes go to <span class="mono">bin_D</span></td><td><span class="mono">arm.pick_and_place(bin_pose)</span></td><td><span class="pill built">in code</span></td></tr>
+        <tr><td class="no"><span class="nb">17</span></td><td class="ft">Human &rarr; Second brain</td><td>Predicted vs. correct class, with photo ID</td><td><span class="mono">vault.add_correction()</span> &rarr; <span class="mono">corrections/</span></td><td><span class="pill built">in code</span></td></tr>
+        <tr><td class="no"><span class="nb">18</span></td><td class="ft">arm.py &rarr; Arduino</td><td><span class="mono">POSE a0..a5</span>, <span class="mono">MOVE</span>, <span class="mono">SPEED</span>, <span class="mono">HOME</span>, <span class="mono">STOP</span></td><td>Text lines over USB serial, 115200 baud</td><td><span class="pill built">in code</span></td></tr>
+        <tr><td class="no"><span class="nb">19</span></td><td class="ft">Arduino &rarr; arm.py</td><td><span class="mono">OK</span> (got it), <span class="mono">DONE</span> (move finished), <span class="mono">ERR</span></td><td>Text lines over USB serial</td><td><span class="pill built">in code</span></td></tr>
+        <tr><td class="no"><span class="nb">20</span></td><td class="ft">process() &rarr; Second brain</td><td>Vision label, final label, source, reason, truth, photo ID</td><td><span class="mono">vault.log_decision()</span> &rarr; <span class="mono">decisions/</span> + <span class="mono">log.jsonl</span></td><td><span class="pill built">in code</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- F. Build -->
+<section id="build">
+  <div class="sec-head">
+    <span class="label">F &middot; Next steps</span>
+    <h2>Build order for the vision part</h2>
+  </div>
+  <ol class="steps">
+    <li><p><strong>Build the hood and lighting first.</strong> Mount the camera over the pick point. The project notes put it 60 cm before the pick point, but over the pick point the photo shows the object exactly where the arm grabs it.</p></li>
+    <li><p><strong>Collect photos.</strong> Take 200&ndash;300 photos per class under the hood, on the real belt, turning each object a little between shots. Keep 20% aside for testing.</p></li>
+    <li><p><strong>Train MobileNet on Colab.</strong> Use transfer learning, check accuracy on the held-back 20% (goal: 90% or more), and export the model to run on the laptop.</p></li>
+    <li><p><strong>Write <code>vision.py</code> and swap it in.</strong> Replace <code>manual_vision()</code> with <code>vision.classify()</code>, and save every frame so <code>image_id</code> points to a real file.</p></li>
+    <li><p><strong>Add <code>SEEN</code> and <code>BELT</code> to the firmware.</strong> Free a PWM pin for the motor (see weakness 5 in the review), then let the IR beam trigger the photo.</p></li>
+    <li><p><strong>Close link <span class="nb">9</span>.</strong> Pass the photo, or a short description of it, to the agent so the second brain can reason about what the object looks like.</p></li>
+  </ol>
+</section>
+
+<footer>
+  <p>Based on <code>main.py</code>, <code>agent.py</code>, <code>vault.py</code>, <code>arm.py</code>, <code>config.json</code>, <code>arm_controller_direct.ino</code> and <code>project_context.md</code>. The vision part is a design proposal built from the project notes (webcam, OpenCV, a small YOLO or MobileNet, training on Colab).</p>
+  <p>Timings are estimates, not measurements. Companion pages: <a href="arm_wiring.html">arm_wiring.html</a> and <a href="arm_review.html">arm_review.html</a>.</p>
+</footer>
+
+</div>
+
+<script>
+(function () {
+  var buttons = document.querySelectorAll('.filters button');
+  var items = document.querySelectorAll('#map .n, #map .e');
+  buttons.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var show = btn.getAttribute('data-show');
+      buttons.forEach(function (b) { b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'); });
+      items.forEach(function (el) {
+        var tags = (el.getAttribute('data-p') || '').split(' ');
+        el.classList.toggle('dim', show !== 'all' && tags.indexOf(show) === -1);
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>

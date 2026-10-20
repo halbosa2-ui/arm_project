@@ -1,0 +1,762 @@
+<title>Sorting Arm Review</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: an engineering bench report. One reading column, with the range chart and diagrams breaking wider. */
+:root {
+  --paper: #edf0f2;
+  --surface: #f8f9fa;
+  --ink: #16202a;
+  --muted: #56636f;
+  --rule: #cdd4da;
+  --accent: #2346a8;
+  --accent-soft: #dfe5f5;
+  --signal: #c8661b;
+  --crit: #b3261e; --crit-bg: #f6e1df;
+  --high: #9a5300; --high-bg: #f5e8d6;
+  --med: #5a4ca6;  --med-bg: #e7e4f5;
+  --low: #3f6b4c;  --low-bg: #dfece3;
+  --display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --body: "Instrument Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0f141a; --surface: #161d25; --ink: #e4e9ee; --muted: #93a1ae; --rule: #2a3440;
+    --accent: #8ea8f0; --accent-soft: #1d2840; --signal: #f0a060;
+    --crit: #f08a80; --crit-bg: #3a1c1a; --high: #e9b062; --high-bg: #35270f;
+    --med: #b5a9ee; --med-bg: #251f42; --low: #9cc2a6; --low-bg: #182a1e;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0f141a; --surface: #161d25; --ink: #e4e9ee; --muted: #93a1ae; --rule: #2a3440;
+  --accent: #8ea8f0; --accent-soft: #1d2840; --signal: #f0a060;
+  --crit: #f08a80; --crit-bg: #3a1c1a; --high: #e9b062; --high-bg: #35270f;
+  --med: #b5a9ee; --med-bg: #251f42; --low: #9cc2a6; --low-bg: #182a1e;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--paper); color: var(--ink);
+  font: 16px/1.6 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1040px; margin: 0 auto; padding-block: 40px 80px; }
+.prose { max-width: 68ch; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; line-height: 1.05; }
+h1 { font-size: clamp(2.8rem, 7vw, 4.6rem); font-weight: 700; letter-spacing: -0.01em; }
+h2 { font-size: clamp(1.9rem, 4vw, 2.5rem); font-weight: 700; }
+h3 { font-size: 1.35rem; font-weight: 600; letter-spacing: 0.01em; }
+p { margin: 0; }
+code, .mono { font-family: var(--mono); font-size: 0.86em; }
+code { background: var(--accent-soft); color: var(--ink); padding: 1px 5px; border-radius: 3px; }
+.label {
+  font-family: var(--mono); font-size: 0.74rem; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--muted);
+}
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Header */
+header { display: grid; gap: 18px; padding-bottom: 28px; border-bottom: 2px solid var(--ink); }
+.lead { font-size: 1.12rem; color: var(--muted); max-width: 62ch; }
+.spec { display: flex; flex-wrap: wrap; gap: 8px 28px; }
+.spec div { display: grid; gap: 2px; }
+.spec b { font-family: var(--mono); font-weight: 500; font-size: 0.92rem; }
+nav { display: flex; flex-wrap: wrap; gap: 6px 18px; padding-top: 14px; }
+nav a { font-family: var(--mono); font-size: 0.82rem; text-decoration: none; color: var(--ink); }
+nav a:hover { color: var(--accent); }
+nav a span { color: var(--muted); margin-right: 6px; }
+
+section { padding-top: 64px; display: grid; gap: 22px; }
+.sec-head { display: grid; gap: 8px; }
+
+/* Final product numbers */
+.headline { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 32px; align-items: end; }
+.big { font-family: var(--display); font-weight: 700; font-size: clamp(4rem, 12vw, 7rem); line-height: .85; font-variant-numeric: tabular-nums; }
+.big small { font-size: .38em; font-weight: 600; color: var(--muted); margin-left: 6px; }
+.calc { font-family: var(--mono); font-size: .85rem; color: var(--muted); display: grid; gap: 2px; }
+.calc b { color: var(--ink); font-weight: 500; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; font-size: .88rem; color: var(--muted); }
+.key { display: inline-block; width: 22px; height: 8px; border-radius: 4px; vertical-align: 1px; margin-right: 6px; }
+.key.now { background: var(--muted); opacity: .5; }
+.key.fix { background: var(--accent); }
+.key.goal { width: 2px; height: 14px; border-radius: 0; background: var(--ink); vertical-align: -2px; }
+.metrics { border-top: 1px solid var(--rule); }
+.metric, .axis-row {
+  display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr) 8.5rem;
+  gap: 8px 24px; align-items: center;
+}
+.metric { padding: 16px 0; border-bottom: 1px solid var(--rule); }
+.metric .name { display: grid; gap: 2px; }
+.metric .name strong { font-weight: 600; }
+.metric .name span { font-size: .85rem; color: var(--muted); }
+.scale { position: relative; height: 40px; }
+.scale .base { position: absolute; left: 0; right: 0; top: 19px; height: 2px; background: var(--rule); }
+.band { position: absolute; height: 9px; border-radius: 5px; }
+.band.now { top: 7px; background: var(--muted); opacity: .5; }
+.band.fix { top: 24px; background: var(--accent); }
+.band-label { position: absolute; font-family: var(--mono); font-size: .7rem; color: var(--muted); white-space: nowrap; transform: translateX(-100%); padding-right: 6px; }
+.goal { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--ink); }
+.none { position: absolute; left: 0; top: 2px; font-family: var(--mono); font-size: .7rem; color: var(--crit); }
+.axis { position: relative; height: 16px; font-family: var(--mono); font-size: .7rem; color: var(--muted); }
+.axis span { position: absolute; transform: translateX(-50%); }
+.axis span:first-child { transform: none; }
+.axis span:last-child { transform: translateX(-100%); }
+.verdict { justify-self: start; }
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border-top: 2px solid var(--ink); }
+.tiles div { padding: 14px 18px 0 0; display: grid; gap: 4px; align-content: start; }
+.tiles div + div { padding-left: 18px; border-left: 1px solid var(--rule); }
+.tiles b { font-family: var(--display); font-size: 2rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.tiles p { font-size: .9rem; color: var(--muted); }
+.note { font-size: .92rem; color: var(--muted); max-width: 80ch; }
+
+/* Weaknesses */
+.filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.filters button {
+  font: 500 0.85rem var(--body); color: var(--ink); background: transparent;
+  border: 1px solid var(--rule); border-radius: 999px; padding: 6px 14px; cursor: pointer;
+}
+.filters button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.issues { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
+.issue {
+  display: grid; grid-template-columns: 3.2rem minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px 28px; padding: 22px 0; border-bottom: 1px solid var(--rule);
+}
+.issue .num { font-family: var(--display); font-size: 2rem; font-weight: 600; color: var(--muted); line-height: 1; font-variant-numeric: tabular-nums; }
+.issue .problem { display: grid; gap: 8px; align-content: start; }
+.issue .fix { display: grid; gap: 6px; align-content: start; }
+.issue .fix .label { color: var(--accent); }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.pill {
+  font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.05em; text-transform: uppercase;
+  padding: 2px 8px; border-radius: 3px; white-space: nowrap;
+}
+.pill.crit { background: var(--crit-bg); color: var(--crit); }
+.pill.high { background: var(--high-bg); color: var(--high); }
+.pill.med  { background: var(--med-bg);  color: var(--med); }
+.pill.low  { background: var(--low-bg);  color: var(--low); }
+.pill.area { background: transparent; color: var(--muted); border: 1px solid var(--rule); }
+.issue ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+
+/* Ideas */
+.idea { display: grid; gap: 22px; }
+.assume {
+  background: var(--surface); border: 1px solid var(--rule); border-radius: 6px;
+  padding: 14px 18px; display: grid; gap: 4px; max-width: 76ch;
+}
+.figure { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 16px; overflow-x: auto; }
+.figure svg { display: block; width: 100%; min-width: 620px; height: auto; }
+.figure svg text { fill: var(--ink); font-family: var(--body); font-size: 13px; }
+.figure svg .sm { font-size: 11px; fill: var(--muted); }
+.figure svg .mono { font-family: var(--mono); font-size: 11px; }
+.figcap { color: var(--muted); font-size: 0.9rem; margin-top: 10px; min-width: 0; max-width: 80ch; }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
+.steps { margin: 0; padding: 0; list-style: none; counter-reset: s; display: grid; gap: 14px; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: 10px; }
+.steps li::before {
+  content: counter(s); font-family: var(--display); font-weight: 700; font-size: 1.3rem;
+  color: var(--accent); line-height: 1.3;
+}
+.cycle { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-family: var(--mono); font-size: 0.82rem; }
+.cycle span.st { background: var(--surface); border: 1px solid var(--rule); border-radius: 4px; padding: 4px 9px; }
+.cycle span.ar { color: var(--muted); }
+.effort { display: flex; flex-wrap: wrap; gap: 8px 24px; padding-top: 4px; }
+.effort div { display: grid; gap: 2px; }
+.effort b { font-family: var(--display); font-size: 1.5rem; font-weight: 600; }
+
+/* Start */
+.start { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; border-top: 2px solid var(--ink); }
+.start div { padding: 16px 18px 0 0; display: grid; gap: 6px; align-content: start; }
+.start div + div { padding-left: 18px; border-left: 1px solid var(--rule); }
+.start .when { font-family: var(--mono); font-size: 0.74rem; color: var(--accent); letter-spacing: 0.06em; text-transform: uppercase; }
+
+footer { margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--rule); color: var(--muted); font-size: 0.88rem; display: grid; gap: 6px; }
+
+@media (max-width: 760px) {
+  .two, .headline { grid-template-columns: minmax(0, 1fr); }
+  .metric, .axis-row { grid-template-columns: minmax(0, 1fr); }
+  .axis-row .spacer { display: none; }
+  .tiles { grid-template-columns: minmax(0, 1fr); }
+  .tiles div, .tiles div + div { padding: 12px 0; border-left: 0; border-bottom: 1px solid var(--rule); }
+  .issue { grid-template-columns: 2.4rem minmax(0, 1fr); }
+  .issue .fix { grid-column: 2; }
+  .start { grid-template-columns: minmax(0, 1fr); }
+  .start div, .start div + div { padding: 14px 0; border-left: 0; border-bottom: 1px solid var(--rule); }
+}
+</style>
+
+<div class="wrap">
+
+<header>
+  <span class="label">Project review &middot; 16 October 2026</span>
+  <h1>Sorting Arm Review</h1>
+  <p class="lead">A review of the 6-DOF arm, its Arduino firmware, the Python agent and the planned conveyor line. It is based on reading the files. Nothing has been run on a real board or real servos yet.</p>
+  <div class="spec">
+    <div><span class="label">Arm</span><b>ARD-025031, 6-DOF metal</b></div>
+    <div><span class="label">Servos</span><b>6 &times; MG996R</b></div>
+    <div><span class="label">Controller</span><b>Arduino Uno, 115200 baud</b></div>
+    <div><span class="label">Signal pins</span><b>D3 D5 D6 D9 D10 D11</b></div>
+    <div><span class="label">Files read</span><b>13</b></div>
+  </div>
+  <nav aria-label="Sections">
+    <a href="#score"><span>A</span>Final product numbers</a>
+    <a href="#weaknesses"><span>B</span>Weaknesses and fixes</a>
+    <a href="#agent"><span>C</span>Agent and second brain</a>
+    <a href="#line"><span>D</span>Production line</a>
+    <a href="#start"><span>E</span>Where to start</a>
+  </nav>
+</header>
+
+<!-- A. Score -->
+<section id="score">
+  <div class="sec-head">
+    <span class="label">A &middot; Final product numbers</span>
+    <h2>How well the finished line will likely work</h2>
+  </div>
+
+  <div class="headline">
+    <div class="big">72%<small>&rarr; 80%</small></div>
+    <div style="display:grid;gap:10px">
+      <p class="prose">Expect about <strong>3 out of 4 objects</strong> to end up in the right bin when the line is finished as currently designed. With the fixes in section B, that rises to about <strong>4 out of 5</strong>.</p>
+      <div class="calc">
+        <span>sorted correctly = vision correct &times; pick succeeds</span>
+        <span>as designed: <b>0.92 &times; 0.78 &asymp; 72%</b></span>
+        <span>with fixes: &nbsp;<b>0.93 &times; 0.86 &asymp; 80%</b></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="chart-legend">
+    <span><span class="key now"></span>As designed now (likely range)</span>
+    <span><span class="key fix"></span>With the fixes</span>
+    <span><span class="key goal"></span>Your written goal</span>
+  </div>
+
+  <div>
+    <div class="axis-row">
+      <span class="spacer"></span>
+      <div class="axis"><span style="left:0">0%</span><span style="left:25%">25</span><span style="left:50%">50</span><span style="left:75%">75</span><span style="left:100%">100%</span></div>
+      <span class="spacer"></span>
+    </div>
+    <div class="metrics">
+      <div class="metric">
+        <div class="name"><strong>Vision accuracy</strong><span>10 classes, fixed lighting &middot; goal 90%</span></div>
+        <div class="scale" aria-label="As designed 88 to 95 percent, with fixes 88 to 95 percent, goal 90 percent">
+          <div class="base"></div>
+          <div class="band now" style="left:88%;width:7%"></div>
+          <div class="band fix" style="left:88%;width:7%"></div>
+          <div class="goal" style="left:90%"></div>
+        </div>
+        <div class="verdict"><span class="pill low">Likely met</span><div class="mono" style="color:var(--muted);margin-top:4px">88&ndash;95%</div></div>
+      </div>
+
+      <div class="metric">
+        <div class="name"><strong>Pick-and-place success</strong><span>light objects, fixed pick point &middot; goal 85%</span></div>
+        <div class="scale" aria-label="As designed 70 to 85 percent, with fixes 80 to 90 percent, goal 85 percent">
+          <div class="base"></div>
+          <div class="band now" style="left:70%;width:15%"></div>
+          <div class="band fix" style="left:80%;width:10%"></div>
+          <div class="goal" style="left:85%"></div>
+        </div>
+        <div class="verdict"><span class="pill med">Needs the fixes</span><div class="mono" style="color:var(--muted);margin-top:4px">70&ndash;85 &rarr; 80&ndash;90%</div></div>
+      </div>
+
+      <div class="metric">
+        <div class="name"><strong>New class after &le;10 corrections</strong><span>accuracy on a never-trained object &middot; goal 80%</span></div>
+        <div class="scale" aria-label="As designed not possible, with fixes 60 to 80 percent, goal 80 percent">
+          <div class="base"></div>
+          <span class="none">not possible as designed</span>
+          <div class="band fix" style="left:60%;width:20%"></div>
+          <div class="goal" style="left:80%"></div>
+        </div>
+        <div class="verdict"><span class="pill high">Borderline</span><div class="mono" style="color:var(--muted);margin-top:4px">0 &rarr; 60&ndash;80%</div></div>
+      </div>
+
+      <div class="metric">
+        <div class="name"><strong>Objects sorted correctly</strong><span>whole line, start to finish &middot; no goal set</span></div>
+        <div class="scale" aria-label="As designed 62 to 80 percent, with fixes 70 to 85 percent">
+          <div class="base"></div>
+          <div class="band now" style="left:62%;width:18%"></div>
+          <div class="band fix" style="left:70%;width:15%"></div>
+        </div>
+        <div class="verdict"><span class="pill area">Add as a goal</span><div class="mono" style="color:var(--muted);margin-top:4px">62&ndash;80 &rarr; 70&ndash;85%</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tiles">
+    <div><span class="label">Speed</span><b>3&ndash;5</b><p>objects per minute. Slow servo speed and the stop for each pick set the pace. Agent calls add 3&ndash;8 seconds each.</p></div>
+    <div><span class="label">Human help</span><b>10&ndash;20%</b><p>of objects will need a person to confirm the class, mostly early on and for new classes.</p></div>
+    <div><span class="label">Gain from memory</span><b>0&ndash;5 &rarr; 5&ndash;15</b><p>percentage points on unclear objects. Small today because the agent can't see the object (weakness 1).</p></div>
+  </div>
+
+  <p class="note">These are judgment estimates for a finished line, based on the hardware and code as they stand, not measurements. Replace them with real numbers after the first test runs. One thing to settle first: goal 3 says the agent steps in below 70% confidence, but <code>config.json</code> uses 0.80. Pick one before you measure anything.</p>
+</section>
+
+<!-- B. Weaknesses -->
+<section id="weaknesses">
+  <div class="sec-head">
+    <span class="label">B &middot; Weaknesses and fixes</span>
+    <h2>Eleven things to fix, worst first</h2>
+  </div>
+  <div class="filters" role="group" aria-label="Filter by area">
+    <button type="button" id="f-all" data-f="all" aria-pressed="true">All 11</button>
+    <button type="button" id="f-research" data-f="research" aria-pressed="false">Research design</button>
+    <button type="button" id="f-hardware" data-f="hardware" aria-pressed="false">Hardware</button>
+    <button type="button" id="f-software" data-f="software" aria-pressed="false">Software</button>
+  </div>
+  <div class="legend">
+    <span class="pill crit">Critical</span><span class="label">blocks a stated goal</span>
+    <span class="pill high">High</span><span class="label">likely to cause failure</span>
+    <span class="pill med">Medium</span><span class="label">causes trouble</span>
+    <span class="pill low">Low</span><span class="label">small bug</span>
+  </div>
+
+  <ol class="issues">
+    <li class="issue" data-area="research">
+      <span class="num">1</span>
+      <div class="problem">
+        <div class="tags"><span class="pill crit">Critical</span><span class="pill area">Research design</span></div>
+        <h3>The agent decides without seeing the object</h3>
+        <p><code>agent.decide()</code> only gets class names, confidence numbers and text notes. It can only guess things like "B at 0.55 against C at 0.40 usually turns out to be C". A simple table of past mistakes can do that with no AI model, so examiners may ask why the agent is needed.</p>
+      </div>
+      <div class="fix">
+        <span class="label">Fix</span>
+        <p>Give the agent real evidence about the object:</p>
+        <ul>
+          <li>the camera image (Claude can read images)</li>
+          <li>or measured features: color, size in pixels, optionally a metal or weight sensor</li>
+          <li>the closest stored examples from memory (weakness 2)</li>
+        </ul>
+      </div>
+    </li>
+
+    <li class="issue" data-area="research">
+      <span class="num">2</span>
+      <div class="problem">
+        <div class="tags"><span class="pill crit">Critical</span><span class="pill area">Research design</span></div>
+        <h3>A new class can't be learned</h3>
+        <p>The vision model only outputs classes it was trained on, and the agent is told never to invent a class. A human has to name every new object, every time, so goal 4 can't be reached.</p>
+      </div>
+      <div class="fix">
+        <span class="label">Fix</span>
+        <p>Add memory based on image fingerprints (embeddings):</p>
+        <ul>
+          <li>run each image through the vision model minus its last layer</li>
+          <li>when a human corrects an object, save its fingerprint with the right label</li>
+          <li>match new objects to the closest saved fingerprints</li>
+        </ul>
+        <p>Your notes call this "a later stage". It belongs in the core design.</p>
+      </div>
+    </li>
+
+    <li class="issue" data-area="research">
+      <span class="num">3</span>
+      <div class="problem">
+        <div class="tags"><span class="pill high">High</span><span class="pill area">Research design</span></div>
+        <h3>Mistakes are only recorded when the system asks</h3>
+        <p>If the vision model is very confident but wrong, nothing is saved. The true label is only filled in demo mode (<code>main.py:70</code>).</p>
+      </div>
+      <div class="fix">
+        <span class="label">Fix</span>
+        <ul>
+          <li>During experiments, have the operator type the correct class for every object.</li>
+          <li>Save every camera image to disk.</li>
+          <li>Then the with-memory and without-memory comparison can be rerun on the laptop as often as you like.</li>
+        </ul>
+      </div>
+    </li>
+
+    <li class="issue" data-area="research">
+      <span class="num">4</span>
+      <div class="problem">
+        <div class="tags"><span class="pill high">High</span><span class="pill area">Research design</span></div>
+        <h3>The experiment mixes memory with human help</h3>
+        <p>When the agent asks the user, the final answer is right because a person gave it. That makes the memory look better than it is.</p>
+      </div>
+      <div class="fix">
+        <span class="label">Fix</span>
+        <p>Report three numbers for every run:</p>
+        <ul>
+          <li>accuracy before any human help</li>
+          <li>how many times a human was asked</li>
+          <li>accuracy after human help</li>
+        </ul>
+        <p>Only the first one measures the memory.</p>
+      </div>
+    </li>
+
+    <li class="issue" data-area="hardware">
+      <span class="num">5</span>
+      <div class="problem">
+        <div class="tags"><span class="pill high">High</span><span class="pill area">Hardware</span></div>
+        <h3>No PWM pins left for the belt motor</h3>
+        <p>The servos use D3, D5, D6, D9, D10 and D11. On the Uno those are all six PWM pins, and a motor driver needs one for speed control.</p>
+      </div>
+      <div class="fix">
+        <span class="label">Fix</span>
+        <ul>
+          <li>The Servo library works on any digital pin. Move the servos to D2, D4, D7, D8, D12 and D13.</li>
+          <li>That frees D3, D5, D6 and D11 for the motor.</li>
+          <li>Change <code>PINS[]</code> in both sketches and the table in <code>arm_wiring.html</code>.</li>
+          <li>Or switch to an Arduino Mega.</li>
+        </ul>
+      </div>
+    </li>
+
+    <li class="issue" data-area="hardware">
+      <span class="num">6</span>
+      <div class="problem">
+        <div class="tags"><span class="pill high">High</span><span class="pill area">Hardware</span></div>
+        <h3>The arm itself may be too weak</h3>
+        <p>MG996R servos have a dead zone and gear play. On a metal 6-DOF arm, the shoulder servo carries most of the load.</p>
+      </div>
+      <div class="fix">
+        <span class="label">Fix</span>
+        <ul>
+          <li>Use light objects, well under 100 g.</li>
+          <li>Always pick at one fixed point, with guide rails so objects arrive there.</li>
+          <li>Measure the real reach before placing the bins.</li>
+          <li>Keep spare servos (already in the budget).</li>
+        </ul>
+      </div>
+    </li>
+
+    <li class="issue" data-area="hardware">
+      <span class="num">7</span>
+      <div class="problem">
+        <div class="tags"><span class="pill high">High</span><span class="pill area">Hardware</span></div>
+        <h3>Nothing has run on real hardware</h3>
+        <p>The sketches were only checked on the laptop with fake libraries. The arm is the riskiest part, and it is still untested.</p>
+      </div>
+      <div class="fix">
+        <span class="label">Fix</span>
+        <p>Follow section 5 of <code>arm_wiring.html</code>: one servo, then center all six at 90&deg;, then <code>PING</code> &rarr; <code>OK PONG</code>, then <code>teach.py</code> at <code>SPEED 0.5</code>. Do this before any vision work.</p>
+      </div>
+    </li>
+
+    <li class="issue" data-area="software">
+      <span class="num">8</span>
+      <div class="problem">
+        <div class="tags"><span class="pill med">Medium</span><span class="pill area">Software</span></div>
+        <h3>10 classes, only 4 bins</h3>
+        <p>Bins are matched one-to-one with class labels. Any class without a bin goes to <code>bin_D</code> (<code>main.py:61</code>), which is also class D's bin, so unknown objects mix with D.</p>
+      </div>
+      <div class="fix">
+        <span class="label">Fix</span>
+        <ul>
+          <li>Add a <code>class_to_bin</code> map to <code>config.json</code>.</li>
+          <li>Give unknown objects a bin of their own.</li>
+        </ul>
+      </div>
+    </li>
+
+    <li class="issue" data-area="hardware software">
+      <span class="num">9</span>
+      <div class="problem">
+        <div class="tags"><span class="pill med">Medium</span><span class="pill area">Hardware</span><span class="pill area">Software</span></div>
+        <h3>The arm jumps when a program starts</h3>
+        <p>Opening the USB port resets the Uno (<code>arm.py:92</code>), and the servos jump to HOME. Servos can't report their position, so the code assumes HOME.</p>
+      </div>
+      <div class="fix">
+        <span class="label">Fix</span>
+        <ul>
+          <li>Put the arm near HOME before running <code>teach.py</code> or <code>main.py</code>.</li>
+          <li>Make the e-stop cut servo power.</li>
+          <li>Optional: after uploading, a 10&nbsp;&micro;F capacitor between RESET and GND stops the auto-reset. Remove it to upload again.</li>
+        </ul>
+      </div>
+    </li>
+
+    <li class="issue" data-area="software">
+      <span class="num">10</span>
+      <div class="problem">
+        <div class="tags"><span class="pill med">Medium</span><span class="pill area">Software</span></div>
+        <h3>A network failure stops the line</h3>
+        <p>Errors from <code>agent.decide()</code> aren't caught (<code>main.py:52</code>). One failed API call crashes <code>main.py</code>, which is risky on presentation day.</p>
+      </div>
+      <div class="fix">
+        <span class="label">Fix</span>
+        <p>Catch the error and fall back to <code>OfflineAgent</code>, with "ask the user" turned on.</p>
+      </div>
+    </li>
+
+    <li class="issue" data-area="software">
+      <span class="num">11</span>
+      <div class="problem">
+        <div class="tags"><span class="pill low">Low</span><span class="pill area">Software</span></div>
+        <h3><code>stop()</code> leaves a reply unread</h3>
+        <p><code>arm.stop()</code> (<code>arm.py:183</code>) sends STOP but doesn't read the <code>OK</code> reply. The next command reads that old reply instead. In <code>teach.py</code>, <code>show</code> after <code>stop</code> prints an empty list, and <code>j</code> crashes.</p>
+      </div>
+      <div class="fix">
+        <span class="label">Fix</span>
+        <p>Read and discard the replies after STOP, or call <code>self._send("STOP")</code>.</p>
+      </div>
+    </li>
+  </ol>
+</section>
+
+<!-- C. Agent and second brain -->
+<section id="agent">
+  <div class="sec-head">
+    <span class="label">C &middot; Idea one</span>
+    <h2>The agent and the second brain</h2>
+  </div>
+  <div class="idea">
+    <div class="assume">
+      <span class="label">Assumption</span>
+      <p>"Second brain" means what your notes say: an Obsidian-style folder of Markdown notes, read by an AI agent (an LLM) that is called only when the vision model isn't confident. The code matches this, so I'm fairly sure of it.</p>
+    </div>
+
+    <p class="prose"><code>vault.py</code> is the second brain. It holds a note per class, a decision log, approved and proposed rules, and human corrections. <code>agent.py</code> is the agent: Claude with five tools, allowed to choose only among known classes and only to <em>propose</em> rules. The permissions are enforced in code, not just written into the AI's instructions. That part is solid.</p>
+
+    <div>
+      <div class="figure">
+        <svg viewBox="0 0 720 310" role="img" aria-label="Decision flow. Vision gives a class and confidence. At 0.80 or above the arm sorts directly. Below that the agent reads vault notes and rules, and asks a human if unsure. Two dashed boxes mark missing inputs: the image or features, and the embedding memory.">
+          <defs>
+            <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/>
+            </marker>
+            <marker id="ahs" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="var(--signal)"/>
+            </marker>
+          </defs>
+          <!-- Row 1 -->
+          <rect x="20" y="40" width="140" height="54" rx="5" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.5"/>
+          <text x="90" y="64" text-anchor="middle" font-weight="600">Vision model</text>
+          <text x="90" y="82" text-anchor="middle" class="sm">class + confidence</text>
+
+          <polygon points="250,32 305,67 250,102 195,67" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.5"/>
+          <text x="250" y="64" text-anchor="middle" font-weight="600">&ge; 0.80?</text>
+          <text x="250" y="80" text-anchor="middle" class="sm">threshold</text>
+
+          <rect x="400" y="40" width="140" height="54" rx="5" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.5"/>
+          <text x="470" y="64" text-anchor="middle" font-weight="600">Arm</text>
+          <text x="470" y="82" text-anchor="middle" class="sm">pick and place</text>
+
+          <rect x="580" y="40" width="120" height="54" rx="5" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
+          <text x="640" y="64" text-anchor="middle" font-weight="600">Vault log</text>
+          <text x="640" y="82" text-anchor="middle" class="sm">decisions/</text>
+
+          <line x1="160" y1="67" x2="193" y2="67" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#ah)"/>
+          <line x1="305" y1="67" x2="398" y2="67" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#ah)"/>
+          <text x="350" y="59" text-anchor="middle" class="sm">yes, fast path</text>
+          <line x1="540" y1="67" x2="578" y2="67" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#ah)"/>
+
+          <!-- Row 2 -->
+          <line x1="250" y1="102" x2="250" y2="158" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#ah)"/>
+          <text x="258" y="134" class="sm">no</text>
+
+          <rect x="180" y="160" width="140" height="54" rx="5" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.5"/>
+          <text x="250" y="184" text-anchor="middle" font-weight="600">Agent (Claude)</text>
+          <text x="250" y="202" text-anchor="middle" class="sm">5 tools, known classes</text>
+
+          <rect x="20" y="160" width="130" height="54" rx="5" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
+          <text x="85" y="184" text-anchor="middle" font-weight="600">Vault notes</text>
+          <text x="85" y="202" text-anchor="middle" class="sm">classes, rules</text>
+          <line x1="150" y1="187" x2="178" y2="187" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#ah)"/>
+
+          <rect x="400" y="160" width="140" height="54" rx="5" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.5"/>
+          <text x="470" y="184" text-anchor="middle" font-weight="600">Ask a human</text>
+          <text x="470" y="202" text-anchor="middle" class="sm">only if unsure</text>
+          <line x1="320" y1="187" x2="398" y2="187" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#ah)"/>
+          <line x1="470" y1="160" x2="470" y2="96" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#ah)"/>
+
+          <rect x="580" y="160" width="120" height="54" rx="5" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
+          <text x="640" y="184" text-anchor="middle" font-weight="600">Corrections</text>
+          <text x="640" y="202" text-anchor="middle" class="sm">corrections/</text>
+          <line x1="540" y1="187" x2="578" y2="187" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#ah)"/>
+
+          <!-- Missing -->
+          <rect x="180" y="248" width="140" height="48" rx="5" fill="none" stroke="var(--signal)" stroke-width="1.5" stroke-dasharray="6 4"/>
+          <text x="250" y="269" text-anchor="middle" font-weight="600">Image or features</text>
+          <text x="250" y="286" text-anchor="middle" class="sm">missing (weakness 1)</text>
+          <line x1="250" y1="248" x2="250" y2="216" stroke="var(--signal)" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#ahs)"/>
+
+          <rect x="20" y="248" width="130" height="48" rx="5" fill="none" stroke="var(--signal)" stroke-width="1.5" stroke-dasharray="6 4"/>
+          <text x="85" y="269" text-anchor="middle" font-weight="600">Fingerprint memory</text>
+          <text x="85" y="286" text-anchor="middle" class="sm">missing (weakness 2)</text>
+          <polyline points="150,272 166,272 166,205 178,205" fill="none" stroke="var(--signal)" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#ahs)"/>
+        </svg>
+      </div>
+      <p class="figcap">Solid boxes exist in the code today. The two dashed boxes are what the agent needs before it can do better than the vision model alone.</p>
+    </div>
+
+    <div class="two">
+      <div>
+        <h3>What it would take</h3>
+        <ol class="steps" style="margin-top:12px">
+          <li><p>Send the agent the image or measured features (weakness 1).</p></li>
+          <li><p>Store image fingerprints next to the notes. The notes explain things to a person. The fingerprints let the system recognize a new class (weakness 2).</p></li>
+          <li><p>Record a correction for every wrong answer and save every image (weakness 3).</p></li>
+          <li><p>Write a script that replays saved images with memory on and off and reports the three numbers from weakness 4. This is your evidence for goal 5.</p></li>
+          <li><p>Add the offline fallback (weakness 10).</p></li>
+        </ol>
+      </div>
+      <div style="display:grid;gap:14px;align-content:start">
+        <h3>Effort</h3>
+        <div class="effort">
+          <div><span class="label">Time</span><b>3&ndash;4 weeks</b></div>
+          <div><span class="label">Fits in</span><b>Months 7&ndash;9</b></div>
+        </div>
+        <p class="prose">All software, built on top of <code>agent.py</code> and <code>vault.py</code>. It needs saved camera images first, so it depends on the camera stage.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- D. Production line -->
+<section id="line">
+  <div class="sec-head">
+    <span class="label">D &middot; Idea two</span>
+    <h2>The production line</h2>
+  </div>
+  <div class="idea">
+    <div class="assume">
+      <span class="label">Assumption</span>
+      <p>"Production line" means the small model conveyor sorting line in your notes: a belt about 90&nbsp;cm long, a camera hood, the arm at the end of the belt and four bins. Not a real factory line. None of the code mentions the belt yet.</p>
+    </div>
+
+    <p class="prose">The arm is the last step of the line. The stop-and-pick decision, where the belt stops for each object, is what makes cheap servos usable. Right now there is no code for the belt motor, no object sensor and no camera.</p>
+
+    <div>
+      <div class="figure">
+        <svg viewBox="0 0 760 250" role="img" aria-label="Top view of the line. Belt runs left to right from the motor. The current plan puts the camera 60 centimetres before the pick point. The recommended plan puts the camera over the pick point, where an infrared beam stops the belt. The arm sits at the end with four bins around it.">
+          <defs>
+            <marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+              <path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/>
+            </marker>
+          </defs>
+          <!-- belt -->
+          <rect x="70" y="90" width="490" height="60" rx="4" fill="var(--rule)"/>
+          <g stroke="var(--paper)" stroke-width="2" opacity="0.6">
+            <line x1="120" y1="90" x2="120" y2="150"/><line x1="180" y1="90" x2="180" y2="150"/>
+            <line x1="240" y1="90" x2="240" y2="150"/><line x1="300" y1="90" x2="300" y2="150"/>
+            <line x1="360" y1="90" x2="360" y2="150"/><line x1="420" y1="90" x2="420" y2="150"/>
+            <line x1="480" y1="90" x2="480" y2="150"/>
+          </g>
+          <line x1="70" y1="86" x2="560" y2="86" stroke="var(--ink)" stroke-width="2"/>
+          <line x1="70" y1="154" x2="560" y2="154" stroke="var(--ink)" stroke-width="2"/>
+          <text x="320" y="176" text-anchor="middle" class="sm">guide rails &middot; belt about 90 cm &times; 20 cm</text>
+          <line x1="200" y1="196" x2="300" y2="196" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#ah2)"/>
+          <text x="250" y="214" text-anchor="middle" class="sm">direction</text>
+
+          <!-- motor -->
+          <rect x="18" y="98" width="44" height="44" rx="4" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.5"/>
+          <text x="40" y="124" text-anchor="middle" class="sm">motor</text>
+
+          <!-- current camera -->
+          <rect x="190" y="80" width="80" height="80" rx="4" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="6 4"/>
+          <text x="230" y="60" text-anchor="middle" font-weight="600" style="fill:var(--muted)">Camera now</text>
+          <text x="230" y="74" text-anchor="middle" class="sm">60 cm before pick point</text>
+
+          <!-- pick point -->
+          <rect x="420" y="80" width="80" height="80" rx="4" fill="none" stroke="var(--accent)" stroke-width="2"/>
+          <text x="460" y="60" text-anchor="middle" font-weight="600" style="fill:var(--accent)">Camera here</text>
+          <text x="460" y="74" text-anchor="middle" class="sm">over the pick point</text>
+          <line x1="490" y1="70" x2="490" y2="170" stroke="var(--signal)" stroke-width="2" stroke-dasharray="3 3"/>
+          <text x="496" y="196" class="sm" style="fill:var(--signal)">IR beam stops belt</text>
+          <rect x="446" y="106" width="28" height="28" rx="3" fill="var(--ink)"/>
+
+          <!-- arm -->
+          <circle cx="640" cy="120" r="88" fill="none" stroke="var(--rule)" stroke-width="1.5" stroke-dasharray="2 4"/>
+          <circle cx="640" cy="120" r="20" fill="var(--paper)" stroke="var(--ink)" stroke-width="2"/>
+          <text x="640" y="124" text-anchor="middle" class="sm" style="fill:var(--ink)">arm</text>
+          <line x1="620" y1="120" x2="502" y2="120" stroke="var(--ink)" stroke-width="3"/>
+          <g>
+            <rect x="606" y="24" width="68" height="30" rx="3" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.2"/>
+            <text x="640" y="44" text-anchor="middle" class="mono">bin_A</text>
+            <rect x="690" y="66" width="62" height="30" rx="3" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.2"/>
+            <text x="721" y="86" text-anchor="middle" class="mono">bin_B</text>
+            <rect x="690" y="144" width="62" height="30" rx="3" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.2"/>
+            <text x="721" y="164" text-anchor="middle" class="mono">bin_C</text>
+            <rect x="606" y="186" width="68" height="30" rx="3" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.2"/>
+            <text x="640" y="206" text-anchor="middle" class="mono">bin_D</text>
+          </g>
+          <text x="640" y="238" text-anchor="middle" class="sm">reach circle is a guess: measure it</text>
+        </svg>
+      </div>
+      <p class="figcap">Moving the camera over the pick point removes the need to track the object between camera and arm. The belt is stopped there anyway, so the agent's few seconds of thinking cost nothing.</p>
+    </div>
+
+    <div>
+      <span class="label">Control loop for <code>main.py</code></span>
+      <div class="cycle" style="margin-top:10px">
+        <span class="st">belt runs</span><span class="ar">&rarr;</span>
+        <span class="st">IR beam breaks</span><span class="ar">&rarr;</span>
+        <span class="st">belt stops</span><span class="ar">&rarr;</span>
+        <span class="st">classify</span><span class="ar">&rarr;</span>
+        <span class="st">pick and place</span><span class="ar">&rarr;</span>
+        <span class="st">log</span><span class="ar">&rarr;</span>
+        <span class="st">belt restarts</span><span class="ar">&#8634;</span>
+      </div>
+    </div>
+
+    <div class="two">
+      <div>
+        <h3>What it would take</h3>
+        <ol class="steps" style="margin-top:12px">
+          <li><p><strong>Mechanical:</strong> a frame, two rollers, a dark non-shiny belt, a DC gear motor (around 12&nbsp;V) with a driver, and guide rails.</p></li>
+          <li><p><strong>Sensing:</strong> an infrared break-beam sensor at the pick point, on a free digital pin.</p></li>
+          <li><p><strong>Electronics:</strong> free PWM pins for the motor (weakness 5), give the motor its own supply, join all grounds, and make the e-stop cut motor and servo power.</p></li>
+          <li><p><strong>Firmware:</strong> add <code>BELT ON</code>, <code>BELT OFF</code>, <code>BELT SPEED n</code> and an <code>OBJ</code> message to the existing commands, with matching functions in <code>arm.py</code>.</p></li>
+          <li><p><strong>Software:</strong> the control loop above, replacing manual vision input in <code>main.py</code>.</p></li>
+        </ol>
+      </div>
+      <div style="display:grid;gap:14px;align-content:start">
+        <h3>Effort</h3>
+        <div class="effort">
+          <div><span class="label">Time</span><b>4&ndash;6 weeks</b></div>
+          <div><span class="label">Fits in</span><b>Months 1&ndash;6</b></div>
+        </div>
+        <p class="prose">Mostly mechanical work. The firmware and Python changes are small because the command protocol is already line-based and easy to extend.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- E. Start -->
+<section id="start">
+  <div class="sec-head">
+    <span class="label">E &middot; Where to start</span>
+    <h2>Suggested order</h2>
+  </div>
+  <div class="start">
+    <div><span class="when">Now</span><h3>Bring up the arm</h3><p>Buy the 5&ndash;6&nbsp;V supply, test the servos, teach the positions (weaknesses 6, 7).</p></div>
+    <div><span class="when">Now</span><h3>Fix the code</h3><p>Pins, bin map, start-up jump, offline fallback, <code>stop()</code> (weaknesses 5, 8&ndash;11).</p></div>
+    <div><span class="when">Months 1&ndash;6</span><h3>Build the line</h3><p>Belt, IR sensor, camera over the pick point. Save every image with its true label.</p></div>
+    <div><span class="when">Months 7&ndash;9</span><h3>Make memory matter</h3><p>Give the agent the image, add fingerprint memory, build the replay script (weaknesses 1&ndash;4).</p></div>
+  </div>
+</section>
+
+<footer>
+  <span>Files read: <span class="mono">README.md, project_context.md, config.json, arm.py, teach.py, main.py, agent.py, vault.py, requirements.txt, arm_wiring.html, servo_test.ino, arm_controller_direct.ino, arm_controller.ino</span></span>
+  <span>Percentages and effort figures are judgment estimates, not measurements.</span>
+</footer>
+
+</div>
+
+<script>
+(function () {
+  var buttons = document.querySelectorAll('.filters button');
+  var items = document.querySelectorAll('.issue');
+  buttons.forEach(function (b) {
+    b.addEventListener('click', function () {
+      var f = b.getAttribute('data-f');
+      buttons.forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      items.forEach(function (li) {
+        li.hidden = !(f === 'all' || li.getAttribute('data-area').split(' ').indexOf(f) !== -1);
+      });
+    });
+  });
+})();
+</script>
