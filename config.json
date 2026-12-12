@@ -2,12 +2,47 @@
   "vault": "vault",
   "poses": "poses.json",
   "threshold": 0.80,
+  "zero": {"x": 90, "y": 90},
   "bins": {"A": "bin_A", "B": "bin_B", "C": "bin_C", "D": "bin_D"},
   "unknown_bin": "bin_D",
   "classes": {
-    "A": "الصنف الأول (اكتب وصفه الحقيقي)",
-    "B": "الصنف الثاني (اكتب وصفه الحقيقي)",
-    "C": "الصنف الثالث (اكتب وصفه الحقيقي)",
-    "D": "الصنف الرابع (اكتب وصفه الحقيقي)"
+    "A": "First class (write its real description)",
+    "B": "Second class (write its real description)",
+    "C": "Third class (write its real description)",
+    "D": "Fourth class (write its real description)"
+  },
+
+  "geometry": {
+    "measured": false,
+    "base_height": 9.0,
+    "upper_arm": 10.5,
+    "forearm": 10.0,
+    "tool": 13.0,
+    "servo": {
+      "base":        {"center": 90, "sign": 1},
+      "shoulder":    {"center": 90, "sign": 1},
+      "elbow":       {"center": 90, "sign": 1},
+      "wrist_pitch": {"center": 90, "sign": 1},
+      "wrist_roll":  {"center": 90, "sign": 1}
+    }
+  },
+
+  "camera_pick": {
+    "camera": 1,
+    "calib_marks": [[12, -10], [24, -10], [24, 10], [12, 10]],
+    "pick_z": 1.5,
+    "hover_z": 8.0,
+    "drop_z": 10.0,
+    "max_grip_width": 5.0,
+    "min_area_px": 600,
+    "diff_threshold": 40,
+    "stable_seconds": 1.0,
+    "pick_default": [18, 0],
+    "bin_xy": {
+      "bin_A": [4, 14],
+      "bin_B": [10, 10],
+      "bin_C": [10, -10],
+      "bin_D": [4, -14]
+    }
   }
 }

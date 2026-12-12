@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Move the Arm</title>
+<style>
+:root {
+  --paper: #fafafa;
+  --card: #ffffff;
+  --ink: #1d1f24;
+  --muted: #5f6672;
+  --rule: #e4e6ea;
+  --accent: #bf4520;
+  --code: #f1f2f4;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #16181c;
+    --card: #1e2126;
+    --ink: #eef0f3;
+    --muted: #a3aab5;
+    --rule: #2f333a;
+    --accent: #f08a59;
+    --code: #2a2e35;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 17px/1.55 "Segoe UI", system-ui, -apple-system, sans-serif;
+  padding: 48px 16px 64px;
+}
+main { max-width: 680px; margin: 0 auto; }
+h1 { font-size: 2rem; line-height: 1.15; margin: 0 0 8px; letter-spacing: -0.01em; }
+.lede { color: var(--muted); margin: 0 0 32px; }
+ol { list-style: none; counter-reset: s; margin: 0; padding: 0; display: grid; gap: 12px; }
+li {
+  counter-increment: s;
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: 16px;
+  padding: 18px 20px;
+  background: var(--card);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+}
+li::before {
+  content: counter(s);
+  width: 36px; height: 36px;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  border: 1.5px solid var(--ink);
+  font-weight: 600; font-size: .95rem;
+}
+li.key::before { background: var(--accent); border-color: var(--accent); color: #fff; }
+li p { margin: 0; align-self: center; }
+li p + p, li p + ul { margin-top: 6px; }
+ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: .95rem; }
+ul li { all: unset; display: list-item; }
+ul li::before { content: none; }
+.sub { color: var(--muted); font-size: .95rem; }
+code, kbd {
+  font: .88em/1 Consolas, ui-monospace, monospace;
+  background: var(--code);
+  border-radius: 4px;
+  padding: 3px 6px;
+  overflow-wrap: anywhere;
+}
+kbd { border: 1px solid var(--rule); font-weight: 600; color: var(--accent); }
+.stop {
+  margin-top: 28px;
+  padding: 14px 18px;
+  border-left: 3px solid var(--accent);
+  background: var(--card);
+  border-radius: 0 10px 10px 0;
+}
+</style>
+</head>
+<body>
+<main>
+  <h1>Move the Arm</h1>
+  <p class="lede">Uses the <code>arm_test.zip</code> folder. Only the arm moves; nothing else runs.</p>
+
+  <ol>
+    <li><div>
+      <p>Right-click <code>arm_test.zip</code> → <b>Extract All</b>.</p>
+    </div></li>
+
+    <li><div>
+      <p>Upload the firmware to the Arduino <span class="sub">(first time only)</span>.</p>
+      <ul>
+        <li>Arduino IDE → Tools → Manage Libraries → install <b>Adafruit PWM Servo Driver</b></li>
+        <li>Open <code>arm_project\firmware\arm_controller\arm_controller.ino</code></li>
+        <li>Board: <b>Arduino Uno</b>, Port: your COM port → <b>Upload</b></li>
+        <li>Close the Arduino IDE completely</li>
+      </ul>
+    </div></li>
+
+    <li><div>
+      <p>Check the wiring.</p>
+      <ul>
+        <li>PCA9685 VCC → Uno 5V, GND → GND, SDA → A4, SCL → A5</li>
+        <li>Power supply 5.5 V → PCA9685 V+ and GND screw terminal</li>
+        <li>Servos on CH0–CH5: base, shoulder, elbow, wrist up/down, wrist rotate, gripper</li>
+      </ul>
+    </div></li>
+
+    <li><div>
+      <p>Clear the area and set the arm roughly upright by hand.</p>
+      <p class="sub">On power-up every servo jumps to 90°.</p>
+    </div></li>
+
+    <li><div>
+      <p>Plug in the Arduino USB, then switch on the power supply.</p>
+    </div></li>
+
+    <li><div>
+      <p>Open the <code>arm_test</code> folder and double-click <code>start.bat</code>.</p>
+      <p class="sub">The first run installs one small library.</p>
+    </div></li>
+
+    <li class="key"><div>
+      <p>At <code>Move the REAL arm? [y/N]</code> type <kbd>y</kbd> and press <kbd>Enter</kbd>.</p>
+      <p class="sub">Any other answer runs a simulation instead.</p>
+    </div></li>
+
+    <li><div>
+      <p>Watch the arm move by itself, slowly.</p>
+      <ul>
+        <li>Shoulder to 90°, then base to 90°</li>
+        <li>Base 30° left, 30° right, back to centre</li>
+        <li>Shoulder −20°, +20°, back to 90°</li>
+      </ul>
+    </div></li>
+
+    <li><div>
+      <p>Look for <code>9/9 checks passed (real arm)</code>, then press any key to close.</p>
+      <p class="sub">Trust your eyes: the screen says PASS even if the servos have no power.</p>
+    </div></li>
+  </ol>
+
+  <p class="stop"><b>Emergency stop:</b> switch off the power supply.</p>
+</main>
+</body>
+</html>

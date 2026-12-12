@@ -1,23 +1,23 @@
 /*
   arm_controller.ino
   ------------------
-  يتحكم بـ 6 سيرفو عبر لوحة PCA9685، ويستقبل أوامر نصية من الحاسوب عبر USB.
+  Controls 6 servos through a PCA9685 board, and receives text commands from the computer over USB.
 
-  الأوامر (سطر واحد لكل أمر، سرعة المنفذ 115200):
+  Commands (one line per command, port speed 115200):
     PING                      -> OK PONG
-    MOVE <قناة> <زاوية>        -> OK   ثم DONE عند الوصول
-    POSE a0 a1 a2 a3 a4 a5    -> OK   ثم DONE عند الوصول
-    SPEED <1..5>              -> درجات لكل خطوة (أكبر = أسرع). الافتراضي 1.0
-    HOME                      -> يعود للوضع الأساسي
+    MOVE <channel> <angle>    -> OK   then DONE on arrival
+    POSE a0 a1 a2 a3 a4 a5    -> OK   then DONE on arrival
+    SPEED <0.2..5>            -> degrees per step (higher = faster). Default 1.0
+    HOME                      -> returns to the home pose
     STATE                     -> STATE a0 a1 a2 a3 a4 a5
-    STOP                      -> يوقف الحركة في مكانها
+    STOP                      -> stops the movement where it is
 
-  القنوات: 0 القاعدة، 1 الكتف، 2 الكوع، 3 رسغ (رفع)، 4 رسغ (دوران)، 5 المقبض
+  Channels: 0 base, 1 shoulder, 2 elbow, 3 wrist (lift), 4 wrist (rotate), 5 gripper
 
-  تحذير مهم قبل أول تشغيل:
-   - غذِّ السيرفو من مصدر خارجي 5-6V (لا من الأردوينو)، ووصّل الأرضي (GND) مع الأردوينو.
-   - عند التشغيل تقفز السيرفو إلى HOME_DEG فوراً. ابدأ والذراع في وضع قريب منه وحرّة الحركة.
-   - عدّل MIN_DEG و MAX_DEG بعد المعايرة حتى لا يصطدم أي مفصل بحدّه الميكانيكي.
+  Important warning before the first run:
+   - Power the servos from an external 5-6 V supply (not from the Arduino), and connect its GND to the Arduino's GND.
+   - At power-up the servos jump straight to HOME_DEG. Start with the arm near that pose and free to move.
+   - Adjust MIN_DEG and MAX_DEG after calibration so no joint hits its mechanical limit.
 */
 
 #include <Arduino.h>
@@ -27,19 +27,19 @@
 const uint8_t N = 6;
 Adafruit_PWMServoDriver pwm = Adafruit_PWMServoDriver(0x40);
 
-// نبضات السيرفو بوحدة ticks (من 4096 عند 50Hz): 110 ~ 0.54ms ، 510 ~ 2.49ms
-// إن اهتز السيرفو عند طرف المدى، ضيّق القيمتين قليلاً.
+// Servo pulses in ticks (out of 4096 at 50 Hz): 110 ~ 0.54 ms, 510 ~ 2.49 ms
+// If a servo shakes at the end of its range, narrow these two values a little.
 const int PULSE_MIN = 110;
 const int PULSE_MAX = 510;
 
-// حدود الأمان لكل مفصل بالدرجات (عدّلها بعد المعايرة)
+// Safety limits for each joint in degrees (adjust them after calibration)
 const int MIN_DEG[N]  = {  0,  15,   0,   0,   0,  20 };
 const int MAX_DEG[N]  = {180, 165, 180, 180, 180, 120 };
 const int HOME_DEG[N] = { 90,  90,  90,  90,  90,  60 };
 
 float cur[N];
 float tgt[N];
-float stepDeg = 1.0;          // درجات لكل خطوة، والخطوة كل 15 ملّي ثانية
+float stepDeg = 1.0;          // degrees per step, one step every 15 ms
 bool moving = false;
 unsigned long lastStep = 0;
 
@@ -143,7 +143,7 @@ void readSerial() {
     } else if (len < sizeof(buf) - 1) {
       buf[len++] = c;
     } else {
-      len = 0;  // سطر أطول من اللازم: تجاهله
+      len = 0;  // line too long: ignore it
     }
   }
 }

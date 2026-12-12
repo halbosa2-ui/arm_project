@@ -1,0 +1,14 @@
+{
+  "vault": "vault",
+  "poses": "poses.json",
+  "threshold": 0.80,
+  "zero": {"x": 90, "y": 90},
+  "bins": {"A": "bin_A", "B": "bin_B", "C": "bin_C", "D": "bin_D"},
+  "unknown_bin": "bin_D",
+  "classes": {
+    "A": "First class (write its real description)",
+    "B": "Second class (write its real description)",
+    "C": "Third class (write its real description)",
+    "D": "Fourth class (write its real description)"
+  }
+}

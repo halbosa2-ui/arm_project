@@ -1,0 +1,718 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Laptop Camera Test Wiring</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+/* Layout: a monochrome wiring sheet, companion to pca_camera_wiring.html. The diagram carries the content. */
+:root {
+  --paper: #ffffff;
+  --surface: #f3f3f3;
+  --ink: #111111;
+  --muted: #5c5c5c;
+  --rule: #cfcfcf;
+  --display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --body: "Instrument Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0d0d0d; --surface: #1a1a1a; --ink: #ededed; --muted: #a3a3a3; --rule: #3a3a3a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0d0d0d; --surface: #1a1a1a; --ink: #ededed; --muted: #a3a3a3; --rule: #3a3a3a;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--paper); color: var(--ink);
+  font: 16px/1.6 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1180px; margin: 0 auto; padding-block: 40px 80px; }
+.prose { max-width: 70ch; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; line-height: 1.05; }
+h1 { font-size: clamp(2.6rem, 6.5vw, 4.2rem); font-weight: 700; }
+h2 { font-size: clamp(1.8rem, 3.6vw, 2.3rem); font-weight: 700; }
+h3 { font-size: 1.3rem; font-weight: 600; }
+p { margin: 0; }
+code, .mono { font-family: var(--mono); font-size: 0.86em; }
+code { background: var(--surface); border: 1px solid var(--rule); padding: 0 4px; border-radius: 3px; }
+pre { margin: 0; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 12px 14px; overflow-x: auto; font: .82rem/1.6 var(--mono); }
+.label { font-family: var(--mono); font-size: 0.74rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+a { color: var(--ink); }
+a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+header { display: grid; gap: 16px; padding-bottom: 26px; border-bottom: 2px solid var(--ink); }
+.lead { font-size: 1.1rem; color: var(--muted); max-width: 66ch; }
+nav { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+nav a { font-family: var(--mono); font-size: 0.82rem; text-decoration: none; }
+nav a:hover { text-decoration: underline; }
+
+section { padding-top: 60px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.sec-head { display: grid; gap: 8px; }
+
+.figure { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 16px; overflow-x: auto; }
+.figure svg { display: block; width: 100%; min-width: 900px; height: auto; }
+svg text { fill: var(--ink); font-family: var(--body); font-size: 12px; }
+svg .t { font-family: var(--display); font-size: 18px; font-weight: 600; }
+svg .sm, svg .sm text { font-size: 11px; fill: var(--muted); }
+svg .pn, svg .pn text { font-family: var(--mono); font-size: 10px; }
+svg .wl, svg .wl text { font-family: var(--mono); font-size: 10px; font-weight: 700; }
+svg .box { fill: var(--paper); stroke: var(--ink); stroke-width: 1.5; }
+svg .box.ext { stroke-dasharray: 6 4; }
+svg .chip { fill: var(--surface); stroke: var(--ink); stroke-width: 1; }
+svg .pin { fill: var(--paper); stroke: var(--ink); stroke-width: 1.2; }
+svg .w { fill: none; stroke: var(--ink); stroke-linecap: round; }
+svg .sig { stroke-width: 1.4; }
+svg .v5 { stroke-width: 2.4; }
+svg .gnd { stroke-width: 2.4; stroke-dasharray: 7 4; stroke-linecap: butt; }
+svg .pwr { stroke-width: 4; }
+svg .pwrg { stroke-width: 4; stroke-dasharray: 9 5; stroke-linecap: butt; }
+svg .cable { stroke-width: 4; stroke-dasharray: 1 5; }
+svg .ac { stroke-width: 2.4; stroke-dasharray: 12 3 2 3; stroke-linecap: butt; }
+svg .view { stroke-width: 1.2; stroke-dasharray: 2 4; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: .88rem; color: var(--muted); align-items: center; }
+.legend svg { display: inline-block; vertical-align: middle; margin-right: 6px; width: 34px; height: 10px; }
+.figcap { color: var(--muted); font-size: .9rem; max-width: 86ch; }
+
+.tbl { overflow-x: auto; border-top: 2px solid var(--ink); }
+table { width: 100%; border-collapse: collapse; font-size: .92rem; min-width: 620px; }
+th, td { text-align: left; padding: 9px 14px 9px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-family: var(--mono); font-size: .72rem; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+td.k { font-family: var(--mono); font-weight: 700; white-space: nowrap; }
+td.p { white-space: nowrap; }
+tr.extra td { color: var(--muted); }
+
+.strips { display: grid; gap: 22px; }
+.strip { display: grid; gap: 8px; }
+.cells { display: flex; flex-wrap: wrap; gap: 4px; }
+.cell {
+  display: grid; justify-items: center; gap: 2px; min-width: 64px; padding: 6px 6px 7px;
+  border: 1.5px solid var(--ink); border-radius: 3px; background: var(--paper);
+}
+.cell b { font-family: var(--mono); font-size: .82rem; }
+.cell span { font-family: var(--mono); font-size: .7rem; color: var(--muted); text-align: center; line-height: 1.3; }
+.cell.free { border-style: dashed; border-color: var(--rule); }
+.cell.free b { color: var(--muted); font-weight: 400; }
+.cell.res { background: var(--surface); }
+
+.steps { list-style: none; margin: 0; padding: 0; counter-reset: s; border-top: 2px solid var(--ink); }
+.steps > li { counter-increment: s; border-bottom: 1px solid var(--rule); }
+.steps label { display: grid; grid-template-columns: 2.4rem 1.4rem minmax(0, 1fr); gap: 4px 10px; padding: 14px 0; cursor: pointer; }
+.steps label::before { content: counter(s); font-family: var(--display); font-weight: 700; font-size: 1.4rem; line-height: 1.1; }
+.steps input { width: 18px; height: 18px; margin: 3px 0 0; accent-color: var(--ink); }
+.steps .body { display: grid; gap: 6px; min-width: 0; }
+.steps ul { margin: 0; padding-left: 18px; display: grid; gap: 3px; }
+.steps li:has(input:checked) .body { color: var(--muted); }
+.progress { font-family: var(--mono); font-size: .82rem; color: var(--muted); }
+.reset { font: 500 .82rem var(--body); color: var(--ink); background: transparent; border: 1px solid var(--rule); border-radius: 999px; padding: 4px 12px; cursor: pointer; justify-self: start; }
+
+.plain { margin: 0; padding-left: 18px; display: grid; gap: 6px; max-width: 76ch; }
+
+footer { margin-top: 60px; padding-top: 16px; border-top: 1px solid var(--rule); color: var(--muted); font-size: .88rem; display: grid; gap: 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <span class="label">Wiring sheet &middot; branch laptop-camera-test</span>
+  <h1>Laptop Camera Test Wiring</h1>
+  <p class="lead">Wiring for testing the arm with the laptop's built-in camera. The power supply, PCA9685 servo driver, Arduino Uno and six-servo arm are wired; the camera is part of the laptop and needs no wire. Every wire carries a number (M1&ndash;M3 for the mains cable, W1&ndash;W7, S0&ndash;S5 for the servos), used the same way in the diagram, the procedure and the wire list.</p>
+  <p class="prose"><strong>Scope:</strong> which wire goes where, in what order, and how to run the test. How I²C or PWM work is not covered. For the version with the OV7670 camera module, see <a href="pca_camera_wiring.html">pca_camera_wiring.html</a>.</p>
+  <nav aria-label="Sections">
+    <a href="#parts">Parts</a>
+    <a href="#diagram">Wiring diagram</a>
+    <a href="#psu">Power supply terminals</a>
+    <a href="#plugs">Servo plugs</a>
+    <a href="#pins">Pin assignments</a>
+    <a href="#procedure">Wiring procedure</a>
+    <a href="#test">Power-up and test</a>
+    <a href="#wires">Wire list</a>
+    <a href="#limits">Limitations</a>
+  </nav>
+</header>
+
+<!-- Parts -->
+<section id="parts">
+  <div class="sec-head">
+    <h2>Parts</h2>
+    <p class="prose">Rows in grey are not in your list but are required.</p>
+  </div>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>Part</th><th>Role</th><th>Powered by</th></tr></thead>
+      <tbody>
+        <tr><td class="p">Laptop</td><td>Runs <code>vision.py</code> and <code>main.py</code>. Its built-in camera (index 0) takes the pictures.</td><td>Its own charger</td></tr>
+        <tr><td class="p">Arduino Uno</td><td>Receives arm commands from the laptop and passes target positions to the PCA9685.</td><td>Laptop USB (W7)</td></tr>
+        <tr><td class="p">PCA9685, HW-170</td><td>Generates the six servo signals. Address 0x40 (address pads open).</td><td>Logic: 5&nbsp;V from the Uno. Servos: the power supply.</td></tr>
+        <tr><td class="p">5&nbsp;V power supply</td><td>Mains in at L, N and &#9178;; 5&nbsp;V DC out at V+ and V&minus;. The side label must say <strong>5&nbsp;V output, 5&nbsp;A or more</strong>.</td><td>Mains (M1&ndash;M3)</td></tr>
+        <tr><td class="p">Robot arm, 6 &times; MG996R</td><td>Base, shoulder, elbow, wrist pitch, wrist roll, gripper.</td><td>PCA9685 screw terminal</td></tr>
+        <tr class="extra"><td class="p">Mains cable with plug</td><td>Three-core: brown live, blue neutral, green-yellow earth.</td><td>&mdash;</td></tr>
+        <tr class="extra"><td class="p">Wire, 0.5&ndash;0.75&nbsp;mm²</td><td>Two short lengths for V+ and V&minus; (W1, W2). Jumper wires are too thin.</td><td>&mdash;</td></tr>
+        <tr class="extra"><td class="p">4 jumper wires, female-to-male</td><td>Uno to the PCA9685 logic header (W3&ndash;W6).</td><td>&mdash;</td></tr>
+        <tr class="extra"><td class="p">Multimeter, insulated screwdriver</td><td>Setting the power supply output.</td><td>&mdash;</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="figcap">Not needed in this setup: the OV7670, the breadboard and the two resistors.</p>
+</section>
+
+<!-- Diagram -->
+<section id="diagram">
+  <div class="sec-head">
+    <h2>Wiring diagram</h2>
+    <p class="prose">Wire numbers are printed in bold beside each wire. NC means not connected. The dotted cone from the laptop is the camera's view, not a wire.</p>
+  </div>
+
+  <div class="figure">
+    <svg viewBox="0 0 1100 700" role="img" aria-labelledby="mt md">
+      <title id="mt">Wiring diagram for the laptop camera test</title>
+      <desc id="md">A three-core mains cable connects to the L, N and earth terminals of the 5 volt power supply. Power supply V+ goes to the PCA9685 screw terminal plus, and V minus goes to the screw terminal minus. The PCA9685 logic header connects to the Arduino Uno: GND to GND, SCL to A5, SDA to A4, VCC to 5V. OE and the header V+ pin are not connected. Six servos plug into channels 0 to 5. The laptop powers the Uno over USB. The laptop's built-in camera looks at an object held up in front of the screen; it has no wire.</desc>
+
+      <!-- mains cable -->
+      <rect class="box ext" x="40" y="22" width="160" height="84" rx="4"/>
+      <text class="t" x="54" y="46">Mains cable</text>
+      <text class="sm" x="54" y="63">3-core, with plug</text>
+      <text class="sm" x="54" y="78">brown L, blue N,</text>
+      <text class="sm" x="54" y="93">green-yellow earth</text>
+      <circle class="pin" cx="200" cy="40" r="3.5"/><circle class="pin" cx="200" cy="62" r="3.5"/><circle class="pin" cx="200" cy="84" r="3.5"/>
+      <path class="w ac" d="M204,40 H286 M204,62 H286 M204,84 H286"/>
+      <g class="wl" text-anchor="middle">
+        <text x="245" y="35">M1 L</text><text x="245" y="57">M2 N</text><text x="245" y="79">M3 &#9178;</text>
+      </g>
+
+      <!-- power supply -->
+      <rect class="box" x="290" y="20" width="270" height="94" rx="4"/>
+      <g class="pn"><text x="298" y="44">L</text><text x="298" y="66">N</text><text x="298" y="88">&#9178;</text></g>
+      <text class="t" x="324" y="44">5 V power supply</text>
+      <text class="sm" x="324" y="61">mains in, 5 V DC out</text>
+      <text class="sm" x="324" y="76">set to 5.5 V with +V ADJ</text>
+      <circle cx="540" cy="52" r="8" style="fill:var(--surface);stroke:var(--ink);stroke-width:1.2"/>
+      <path d="M535,52 H545" style="stroke:var(--ink);stroke-width:1.2"/>
+      <text class="pn" x="540" y="74" text-anchor="middle">+V ADJ</text>
+      <g class="pn" text-anchor="middle">
+        <text x="400" y="106">V&minus;</text><text x="425" y="106">V&minus;</text>
+        <text x="450" y="106">V+</text><text x="475" y="106">V+</text>
+      </g>
+      <circle class="pin" cx="290" cy="40" r="3.5"/><circle class="pin" cx="290" cy="62" r="3.5"/><circle class="pin" cx="290" cy="84" r="3.5"/>
+      <circle class="pin" cx="400" cy="114" r="3.5"/><circle class="pin" cx="425" cy="114" r="3.5"/>
+      <circle class="pin" cx="450" cy="114" r="3.5"/><circle class="pin" cx="475" cy="114" r="3.5"/>
+      <text class="pn" x="484" y="134" style="fill:var(--muted)">2nd V&minus;, 2nd V+: empty</text>
+
+      <path class="w pwrg" d="M400,118 V296"/>
+      <text class="wl" x="406" y="230">W2</text>
+      <path class="w pwr" d="M450,118 V296"/>
+      <text class="wl" x="456" y="230">W1</text>
+
+      <!-- PCA9685 -->
+      <rect class="box" x="120" y="300" width="380" height="220" rx="4"/>
+      <rect class="chip" x="380" y="292" width="90" height="12" rx="2"/>
+      <g class="pn" text-anchor="middle"><text x="400" y="320">&minus;</text><text x="450" y="320">+</text></g>
+      <text class="sm" x="425" y="336" text-anchor="middle">green screw terminal</text>
+      <text class="t" x="140" y="346">PCA9685 servo driver</text>
+      <text class="sm" x="140" y="364">HW-170, address 0x40</text>
+      <text class="sm" x="140" y="380">logic 5 V from the Uno</text>
+      <text class="sm" x="140" y="396">servo power from the terminal</text>
+      <g class="pn" text-anchor="end">
+        <text x="492" y="364">GND</text><text x="492" y="394">OE</text><text x="492" y="424">SCL</text>
+        <text x="492" y="454">SDA</text><text x="492" y="484">VCC</text><text x="492" y="514">V+</text>
+      </g>
+      <text class="sm" x="420" y="404" text-anchor="end">6-pin logic header</text>
+      <g>
+        <circle class="pin" cx="500" cy="360" r="3.5"/><circle class="pin" cx="500" cy="390" r="3.5"/>
+        <circle class="pin" cx="500" cy="420" r="3.5"/><circle class="pin" cx="500" cy="450" r="3.5"/>
+        <circle class="pin" cx="500" cy="480" r="3.5"/><circle class="pin" cx="500" cy="510" r="3.5"/>
+      </g>
+      <path class="w sig" d="M504,390 H516"/><text class="pn" x="520" y="394">NC</text>
+      <path class="w sig" d="M504,510 H516"/><text class="pn" x="520" y="514">NC</text>
+
+      <!-- channels and servos -->
+      <g class="pn" text-anchor="middle">
+        <text x="160" y="510">CH0</text><text x="220" y="510">CH1</text><text x="280" y="510">CH2</text>
+        <text x="340" y="510">CH3</text><text x="400" y="510">CH4</text><text x="460" y="510">CH5</text>
+      </g>
+      <g>
+        <circle class="pin" cx="160" cy="520" r="3.5"/><circle class="pin" cx="220" cy="520" r="3.5"/>
+        <circle class="pin" cx="280" cy="520" r="3.5"/><circle class="pin" cx="340" cy="520" r="3.5"/>
+        <circle class="pin" cx="400" cy="520" r="3.5"/><circle class="pin" cx="460" cy="520" r="3.5"/>
+      </g>
+      <path class="w pwr" d="M160,524 V580 M220,524 V580 M280,524 V580 M340,524 V580 M400,524 V580 M460,524 V580"/>
+      <g class="wl">
+        <text x="165" y="556">S0</text><text x="225" y="556">S1</text><text x="285" y="556">S2</text>
+        <text x="345" y="556">S3</text><text x="405" y="556">S4</text><text x="465" y="556">S5</text>
+      </g>
+      <g>
+        <rect class="box" x="132" y="580" width="56" height="44" rx="3"/><rect class="box" x="192" y="580" width="56" height="44" rx="3"/>
+        <rect class="box" x="252" y="580" width="56" height="44" rx="3"/><rect class="box" x="312" y="580" width="56" height="44" rx="3"/>
+        <rect class="box" x="372" y="580" width="56" height="44" rx="3"/><rect class="box" x="432" y="580" width="56" height="44" rx="3"/>
+      </g>
+      <g class="pn" text-anchor="middle">
+        <text x="160" y="606">base</text><text x="220" y="606">shoulder</text><text x="280" y="606">elbow</text>
+        <text x="340" y="600">wrist</text><text x="340" y="613">pitch</text>
+        <text x="400" y="600">wrist</text><text x="400" y="613">roll</text>
+        <text x="460" y="606">gripper</text>
+      </g>
+      <text class="t" x="310" y="656" text-anchor="middle">Robot arm, 6 &times; MG996R</text>
+      <text class="sm" x="310" y="674" text-anchor="middle">each plug: yellow on PWM, red on V+, brown on GND</text>
+
+      <!-- Arduino Uno -->
+      <rect class="box" x="640" y="300" width="200" height="260" rx="4"/>
+      <rect class="chip" x="745" y="294" width="30" height="12" rx="2"/>
+      <text class="pn" x="760" y="320" text-anchor="middle">USB</text>
+      <g class="pn">
+        <text x="648" y="364">GND</text><text x="648" y="424">A5 (SCL)</text>
+        <text x="648" y="454">A4 (SDA)</text><text x="648" y="484">5V</text>
+      </g>
+      <g>
+        <circle class="pin" cx="640" cy="360" r="3.5"/><circle class="pin" cx="640" cy="420" r="3.5"/>
+        <circle class="pin" cx="640" cy="450" r="3.5"/><circle class="pin" cx="640" cy="480" r="3.5"/>
+      </g>
+      <text class="t" x="720" y="364">Arduino Uno</text>
+      <text class="sm" x="720" y="382">arm_controller.ino</text>
+      <text class="sm" x="720" y="398">powered by USB</text>
+      <text class="sm" x="660" y="520">D0, D1: USB serial</text>
+      <text class="sm" x="660" y="536">D2&ndash;D13: unused</text>
+
+      <path class="w gnd" d="M504,360 H636"/>
+      <text class="wl" x="570" y="352" text-anchor="middle">W4</text>
+      <path class="w sig" d="M504,420 H636"/>
+      <text class="wl" x="570" y="412" text-anchor="middle">W6</text>
+      <path class="w sig" d="M504,450 H636"/>
+      <text class="wl" x="570" y="442" text-anchor="middle">W5</text>
+      <path class="w v5" d="M504,480 H636"/>
+      <text class="wl" x="570" y="472" text-anchor="middle">W3</text>
+
+      <!-- Laptop with built-in camera -->
+      <rect class="box" x="650" y="20" width="230" height="130" rx="6"/>
+      <rect x="664" y="34" width="202" height="88" rx="3" style="fill:var(--surface);stroke:var(--ink);stroke-width:1"/>
+      <circle cx="860" cy="27" r="4" style="fill:var(--ink)"/>
+      <text class="t" x="676" y="62">Laptop</text>
+      <text class="sm" x="676" y="80">vision.py, main.py</text>
+      <text class="sm" x="676" y="96">built-in camera = index 0</text>
+      <text class="sm" x="676" y="112">(dot above the screen)</text>
+      <path class="w cable" d="M760,152 V292"/>
+      <text class="wl" x="766" y="226">W7</text>
+      <text class="sm" x="766" y="242">USB cable</text>
+
+      <!-- camera view -->
+      <path class="w view" d="M864,26 L950,36 M864,29 L950,74"/>
+      <rect class="box ext" x="950" y="34" width="130" height="92" rx="4"/>
+      <text class="t" x="962" y="58">Object</text>
+      <text class="sm" x="962" y="76">held up 30&ndash;50 cm</text>
+      <text class="sm" x="962" y="92">in front of the screen</text>
+      <text class="sm" x="962" y="112">no wire</text>
+      <text class="pn" x="890" y="12" style="fill:var(--muted)">camera view</text>
+    </svg>
+  </div>
+
+  <div class="legend">
+    <span><svg viewBox="0 0 34 10" aria-hidden="true"><line class="w ac" x1="2" y1="5" x2="32" y2="5"/></svg>Mains, 230 V AC</span>
+    <span><svg viewBox="0 0 34 10" aria-hidden="true"><line class="w pwr" x1="2" y1="5" x2="32" y2="5"/></svg>Servo power, 5.5 V</span>
+    <span><svg viewBox="0 0 34 10" aria-hidden="true"><line class="w pwrg" x1="2" y1="5" x2="32" y2="5"/></svg>Servo power ground</span>
+    <span><svg viewBox="0 0 34 10" aria-hidden="true"><line class="w v5" x1="2" y1="5" x2="32" y2="5"/></svg>5 V logic power</span>
+    <span><svg viewBox="0 0 34 10" aria-hidden="true"><line class="w gnd" x1="2" y1="5" x2="32" y2="5"/></svg>Logic ground</span>
+    <span><svg viewBox="0 0 34 10" aria-hidden="true"><line class="w sig" x1="2" y1="5" x2="32" y2="5"/></svg>Signal</span>
+    <span><svg viewBox="0 0 34 10" aria-hidden="true"><line class="w cable" x1="2" y1="5" x2="32" y2="5"/></svg>USB cable</span>
+    <span><svg viewBox="0 0 34 10" aria-hidden="true"><line class="w view" x1="2" y1="5" x2="32" y2="5"/></svg>Camera view</span>
+  </div>
+  <p class="figcap">The PCA9685 board joins its logic GND and its terminal &minus; internally, so W4 also gives the Uno and the power supply a common ground. The diagram draws the screw terminal as &minus; then +; on the board, match the marks printed beside it.</p>
+</section>
+
+<!-- Power supply terminals -->
+<section id="psu">
+  <div class="sec-head">
+    <span class="label">Close-up</span>
+    <h2>Power supply terminals</h2>
+  </div>
+  <p class="prose">The power supply has seven screws and one adjustment knob, but it uses only five wires. Three wires come in from the wall (L, N and earth). <strong>Only two wires go out to the PCA9685: one V+ and one V&minus;.</strong> The second V+ and second V&minus; are copies joined inside the box, so leave them empty.</p>
+  <div class="figure">
+    <svg viewBox="0 0 960 340" role="img" aria-label="Power supply terminal strip. L brown, N blue and earth green-yellow are the mains input. Of the output screws, one V minus goes to the PCA minus as W2 and one V plus goes to the PCA plus as W1; the second V minus and V plus stay empty. +V ADJ is a knob with no wire.">
+      <style>
+        #psu .body { fill: var(--surface); stroke: var(--ink); stroke-width: 1.5; }
+        #psu .term { fill: var(--paper); stroke: var(--ink); stroke-width: 1.2; }
+        #psu .screw, #psu .pot { fill: var(--paper); stroke: var(--ink); stroke-width: 1.6; }
+        #psu .slot { stroke: var(--ink); stroke-width: 2; }
+        #psu .tl { font-family: var(--mono); font-size: 15px; font-weight: 700; }
+        #psu .grp { font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: .06em; }
+        #psu .br, #psu .join { fill: none; stroke: var(--ink); stroke-width: 1.4; }
+        #psu .join { stroke-dasharray: 3 3; }
+        #psu .wire { fill: none; stroke-width: 6; stroke-linecap: round; }
+        #psu .wire-c { fill: none; stroke: var(--ink); stroke-width: 8.5; stroke-linecap: round; }
+      </style>
+      <rect class="body" x="40" y="70" width="860" height="130" rx="6"/>
+      
+      <path class="br" d="M80,56 v-8 H324 v8"/><text class="grp" x="202.0" y="38" text-anchor="middle">INPUT: from the wall, 3 wires</text>
+      <path class="br" d="M356,56 v-8 H692 v8"/><text class="grp" x="524.0" y="38" text-anchor="middle">OUTPUT: 5 V DC, only 2 wires used</text>
+      <rect class="term" x="80" y="84" width="60" height="70" rx="3"/>
+      <circle class="screw" cx="110" cy="128" r="15"/><path class="slot" d="M101,128 H119"/>
+      <text class="tl" x="110" y="104" text-anchor="middle">L</text>
+      <path class="wire-c" d="M110,128 L110,300"/><path class="wire" style="stroke:#7b4a25" d="M110,128 L110,300"/>
+      <text class="pn" x="110" y="320" text-anchor="middle">M1 brown</text>
+      <rect class="term" x="172" y="84" width="60" height="70" rx="3"/>
+      <circle class="screw" cx="202" cy="128" r="15"/><path class="slot" d="M193,128 H211"/>
+      <text class="tl" x="202" y="104" text-anchor="middle">N</text>
+      <path class="wire-c" d="M202,128 L202,300"/><path class="wire" style="stroke:#2d6fd1" d="M202,128 L202,300"/>
+      <text class="pn" x="202" y="320" text-anchor="middle">M2 blue</text>
+      <rect class="term" x="264" y="84" width="60" height="70" rx="3"/>
+      <circle class="screw" cx="294" cy="128" r="15"/><path class="slot" d="M285,128 H303"/>
+      <text class="tl" x="294" y="104" text-anchor="middle">&#9178;</text>
+      <path class="wire-c" d="M294,128 L294,300"/><path class="wire" style="stroke:#3a9a3a" d="M294,128 L294,300"/>
+      <path class="wire" style="stroke:#e6c200;stroke-dasharray:8 8" d="M294,128 L294,300"/>
+      <text class="pn" x="294" y="320" text-anchor="middle">M3 green-yellow</text>
+      <rect class="term" x="356" y="84" width="60" height="70" rx="3"/>
+      <circle class="screw" cx="386" cy="128" r="15"/><path class="slot" d="M377,128 H395"/>
+      <text class="tl" x="386" y="104" text-anchor="middle">V&minus;</text>
+      <path class="wire-c" d="M386,128 L386,300"/><path class="wire" style="stroke:#1a1a1a" d="M386,128 L386,300"/>
+      <text class="pn" x="386" y="320" text-anchor="middle">W2 &#8594; PCA &minus;</text>
+      <rect class="term" x="448" y="84" width="60" height="70" rx="3"/>
+      <circle class="screw" cx="478" cy="128" r="15"/><path class="slot" d="M469,128 H487"/>
+      <text class="tl" x="478" y="104" text-anchor="middle">V&minus;</text>
+      <text class="pn" x="478" y="230" text-anchor="middle" style="fill:var(--muted)">empty<tspan x="478" dy="15">joined inside</tspan></text>
+      <rect class="term" x="540" y="84" width="60" height="70" rx="3"/>
+      <circle class="screw" cx="570" cy="128" r="15"/><path class="slot" d="M561,128 H579"/>
+      <text class="tl" x="570" y="104" text-anchor="middle">V+</text>
+      <path class="wire-c" d="M570,128 L570,300"/><path class="wire" style="stroke:#d33a2c" d="M570,128 L570,300"/>
+      <text class="pn" x="570" y="320" text-anchor="middle">W1 &#8594; PCA +</text>
+      <rect class="term" x="632" y="84" width="60" height="70" rx="3"/>
+      <circle class="screw" cx="662" cy="128" r="15"/><path class="slot" d="M653,128 H671"/>
+      <text class="tl" x="662" y="104" text-anchor="middle">V+</text>
+      <text class="pn" x="662" y="230" text-anchor="middle" style="fill:var(--muted)">empty<tspan x="662" dy="15">joined inside</tspan></text>
+      <path class="join" d="M386,150 v26 H478 v-26"/>
+      <path class="join" d="M570,150 v26 H662 v-26"/>
+      
+      <circle class="pot" cx="754" cy="128" r="11"/><path class="slot" d="M748,122 L760,134"/>
+      <text class="tl" x="754" y="104" text-anchor="middle">+V ADJ</text>
+      <text class="pn" x="754" y="230" text-anchor="middle" style="fill:var(--muted)">knob, no wire</text>
+    </svg>
+  </div>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>Screw</th><th>What it is</th><th>Wire</th></tr></thead>
+      <tbody>
+        <tr><td class="k">L</td><td>Live from the wall, 220&nbsp;V. Dangerous.</td><td>M1, brown</td></tr>
+        <tr><td class="k">N</td><td>Neutral from the wall.</td><td>M2, blue</td></tr>
+        <tr><td class="k">&#9178;</td><td>Earth. Connects the metal case to ground for safety.</td><td>M3, green-yellow</td></tr>
+        <tr><td class="k">V&minus; (1st)</td><td>5&nbsp;V output, negative (ground).</td><td>W2 &#8594; PCA terminal &minus; (black wire recommended)</td></tr>
+        <tr class="extra"><td class="k">V&minus; (2nd)</td><td>Same as the 1st V&minus;, joined inside.</td><td>Empty</td></tr>
+        <tr><td class="k">V+ (1st)</td><td>5&nbsp;V output, positive.</td><td>W1 &#8594; PCA terminal + (red wire recommended)</td></tr>
+        <tr class="extra"><td class="k">V+ (2nd)</td><td>Same as the 1st V+, joined inside.</td><td>Empty</td></tr>
+        <tr class="extra"><td class="k">+V ADJ</td><td>Small knob that sets the output voltage. Not a screw terminal.</td><td>None; turn it to 5.5&nbsp;V</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="figcap">The second pair exists so bigger loads can share the current across two wires. Six MG996R servos are fine on one pair of 0.5&ndash;0.75&nbsp;mm&sup2; wires. Your box may print the screws in a slightly different order; follow the labels printed on it.</p>
+</section>
+
+<!-- Servo plugs -->
+<section id="plugs">
+  <div class="sec-head">
+    <span class="label">Close-up</span>
+    <h2>Servo plugs</h2>
+  </div>
+  <p class="prose">Each servo has one plug with three wires. Every channel on the PCA9685 is a column of three pins. Push the plug on so the colours line up with the rows below; the plug fits either way round, so check before powering up.</p>
+  <div class="figure">
+    <svg viewBox="0 0 940 370" role="img" aria-label="Six servo plugs on channels 0 to 5. In every column the yellow wire is on the PWM pin nearest the chip, red on the middle V+ pin, and brown on the GND pin at the board edge.">
+      <style>
+        #plugs .board { fill: var(--surface); stroke: var(--ink); stroke-width: 1.5; }
+        #plugs .hrow { opacity: .28; }
+        #plugs .plug { fill: var(--paper); stroke: var(--ink); stroke-width: 1.4; }
+        #plugs .pinhole { fill: var(--ink); }
+        #plugs .wire { fill: none; stroke-width: 5; stroke-linecap: round; }
+        #plugs .wire-c { fill: none; stroke: var(--ink); stroke-width: 7; stroke-linecap: round; }
+        #plugs .edge { stroke: var(--ink); stroke-width: 2.5; }
+      </style>
+      <rect class="board" x="40" y="30" width="860" height="180" rx="8"/>
+      <text class="t" x="60" y="58">PCA9685 servo headers (top view)</text>
+      <rect class="hrow" x="396" y="85" width="468" height="22" rx="3" style="fill:#e6b800"/>
+      <text class="pn" x="386" y="100" text-anchor="end">PWM</text>
+      <rect class="hrow" x="396" y="121" width="468" height="22" rx="3" style="fill:#d33a2c"/>
+      <text class="pn" x="386" y="136" text-anchor="end">V+</text>
+      <rect class="hrow" x="396" y="157" width="468" height="22" rx="3" style="fill:#7b4a25"/>
+      <text class="pn" x="386" y="172" text-anchor="end">GND</text>
+      <text class="pn" x="420" y="72" text-anchor="middle">CH0</text>
+      <rect class="plug" x="405" y="80" width="30" height="104" rx="3"/>
+      <path class="wire-c" d="M420,96 L413,108 L413,340"/><path class="wire" style="stroke:#e6b800" d="M420,96 L413,108 L413,340"/>
+      <path class="wire-c" d="M420,132 L420,144 L420,340"/><path class="wire" style="stroke:#d33a2c" d="M420,132 L420,144 L420,340"/>
+      <path class="wire-c" d="M420,168 L427,180 L427,340"/><path class="wire" style="stroke:#7b4a25" d="M420,168 L427,180 L427,340"/>
+      <circle class="pinhole" cx="420" cy="96" r="3"/>
+      <circle class="pinhole" cx="420" cy="132" r="3"/>
+      <circle class="pinhole" cx="420" cy="168" r="3"/>
+      <text class="sm" x="420" y="358" text-anchor="middle">S0 base</text>
+      <text class="pn" x="504" y="72" text-anchor="middle">CH1</text>
+      <rect class="plug" x="489" y="80" width="30" height="104" rx="3"/>
+      <path class="wire-c" d="M504,96 L497,108 L497,340"/><path class="wire" style="stroke:#e6b800" d="M504,96 L497,108 L497,340"/>
+      <path class="wire-c" d="M504,132 L504,144 L504,340"/><path class="wire" style="stroke:#d33a2c" d="M504,132 L504,144 L504,340"/>
+      <path class="wire-c" d="M504,168 L511,180 L511,340"/><path class="wire" style="stroke:#7b4a25" d="M504,168 L511,180 L511,340"/>
+      <circle class="pinhole" cx="504" cy="96" r="3"/>
+      <circle class="pinhole" cx="504" cy="132" r="3"/>
+      <circle class="pinhole" cx="504" cy="168" r="3"/>
+      <text class="sm" x="504" y="358" text-anchor="middle">S1 shoulder</text>
+      <text class="pn" x="588" y="72" text-anchor="middle">CH2</text>
+      <rect class="plug" x="573" y="80" width="30" height="104" rx="3"/>
+      <path class="wire-c" d="M588,96 L581,108 L581,340"/><path class="wire" style="stroke:#e6b800" d="M588,96 L581,108 L581,340"/>
+      <path class="wire-c" d="M588,132 L588,144 L588,340"/><path class="wire" style="stroke:#d33a2c" d="M588,132 L588,144 L588,340"/>
+      <path class="wire-c" d="M588,168 L595,180 L595,340"/><path class="wire" style="stroke:#7b4a25" d="M588,168 L595,180 L595,340"/>
+      <circle class="pinhole" cx="588" cy="96" r="3"/>
+      <circle class="pinhole" cx="588" cy="132" r="3"/>
+      <circle class="pinhole" cx="588" cy="168" r="3"/>
+      <text class="sm" x="588" y="358" text-anchor="middle">S2 elbow</text>
+      <text class="pn" x="672" y="72" text-anchor="middle">CH3</text>
+      <rect class="plug" x="657" y="80" width="30" height="104" rx="3"/>
+      <path class="wire-c" d="M672,96 L665,108 L665,340"/><path class="wire" style="stroke:#e6b800" d="M672,96 L665,108 L665,340"/>
+      <path class="wire-c" d="M672,132 L672,144 L672,340"/><path class="wire" style="stroke:#d33a2c" d="M672,132 L672,144 L672,340"/>
+      <path class="wire-c" d="M672,168 L679,180 L679,340"/><path class="wire" style="stroke:#7b4a25" d="M672,168 L679,180 L679,340"/>
+      <circle class="pinhole" cx="672" cy="96" r="3"/>
+      <circle class="pinhole" cx="672" cy="132" r="3"/>
+      <circle class="pinhole" cx="672" cy="168" r="3"/>
+      <text class="sm" x="672" y="358" text-anchor="middle">S3 wrist pitch</text>
+      <text class="pn" x="756" y="72" text-anchor="middle">CH4</text>
+      <rect class="plug" x="741" y="80" width="30" height="104" rx="3"/>
+      <path class="wire-c" d="M756,96 L749,108 L749,340"/><path class="wire" style="stroke:#e6b800" d="M756,96 L749,108 L749,340"/>
+      <path class="wire-c" d="M756,132 L756,144 L756,340"/><path class="wire" style="stroke:#d33a2c" d="M756,132 L756,144 L756,340"/>
+      <path class="wire-c" d="M756,168 L763,180 L763,340"/><path class="wire" style="stroke:#7b4a25" d="M756,168 L763,180 L763,340"/>
+      <circle class="pinhole" cx="756" cy="96" r="3"/>
+      <circle class="pinhole" cx="756" cy="132" r="3"/>
+      <circle class="pinhole" cx="756" cy="168" r="3"/>
+      <text class="sm" x="756" y="358" text-anchor="middle">S4 wrist roll</text>
+      <text class="pn" x="840" y="72" text-anchor="middle">CH5</text>
+      <rect class="plug" x="825" y="80" width="30" height="104" rx="3"/>
+      <path class="wire-c" d="M840,96 L833,108 L833,340"/><path class="wire" style="stroke:#e6b800" d="M840,96 L833,108 L833,340"/>
+      <path class="wire-c" d="M840,132 L840,144 L840,340"/><path class="wire" style="stroke:#d33a2c" d="M840,132 L840,144 L840,340"/>
+      <path class="wire-c" d="M840,168 L847,180 L847,340"/><path class="wire" style="stroke:#7b4a25" d="M840,168 L847,180 L847,340"/>
+      <circle class="pinhole" cx="840" cy="96" r="3"/>
+      <circle class="pinhole" cx="840" cy="132" r="3"/>
+      <circle class="pinhole" cx="840" cy="168" r="3"/>
+      <text class="sm" x="840" y="358" text-anchor="middle">S5 gripper</text>
+      <line class="edge" x1="40" y1="210" x2="900" y2="210"/>
+      <text class="sm" x="60" y="198">board edge (bottom) &#8594; brown side</text>
+      <line class="wire-c" x1="60" y1="250" x2="100" y2="250"/><line class="wire" style="stroke:#e6b800" x1="60" y1="250" x2="100" y2="250"/>
+      <text x="112" y="254"><tspan font-weight="700">yellow (or orange)</tspan> &#8594; PWM (signal)</text>
+      <line class="wire-c" x1="60" y1="280" x2="100" y2="280"/><line class="wire" style="stroke:#d33a2c" x1="60" y1="280" x2="100" y2="280"/>
+      <text x="112" y="284"><tspan font-weight="700">red</tspan> &#8594; V+ (power)</text>
+      <line class="wire-c" x1="60" y1="310" x2="100" y2="310"/><line class="wire" style="stroke:#7b4a25" x1="60" y1="310" x2="100" y2="310"/>
+      <text x="112" y="314"><tspan font-weight="700">brown (or black)</tspan> &#8594; GND (ground)</text>
+    </svg>
+  </div>
+  <p class="figcap">Rule of thumb: <strong>brown faces the board edge, yellow faces the chip.</strong> All six plugs sit the same way round. If a servo plug is reversed, the servo does not move; turn it round with the power off.</p>
+</section>
+
+<!-- Pins -->
+<section id="pins">
+  <div class="sec-head">
+    <h2>Pin assignments</h2>
+    <p class="prose">Every pin that is used, in board order, with its wire. Dashed pins stay empty.</p>
+  </div>
+  <div class="strips">
+    <div class="strip">
+      <span class="label">PCA9685 HW-170 &middot; left 6-pin header</span>
+      <div class="cells">
+        <div class="cell"><b>GND</b><span>W4 &rarr; Uno GND</span></div>
+        <div class="cell free"><b>OE</b><span>empty</span></div>
+        <div class="cell"><b>SCL</b><span>W6 &rarr; Uno A5</span></div>
+        <div class="cell"><b>SDA</b><span>W5 &rarr; Uno A4</span></div>
+        <div class="cell"><b>VCC</b><span>W3 &rarr; Uno 5V</span></div>
+        <div class="cell free"><b>V+</b><span>empty</span></div>
+      </div>
+      <p class="figcap">The header's V+ pin is joined to the servo power inside the board. A jumper on it would feed servo current into the Uno. Leave it empty. The six holes on the right edge are for chaining a second board; leave them empty too.</p>
+    </div>
+    <div class="strip">
+      <span class="label">PCA9685 HW-170 &middot; green screw terminal and servo channels</span>
+      <div class="cells">
+        <div class="cell res"><b>&minus;</b><span>W2 &larr; PSU V&minus;</span></div>
+        <div class="cell res"><b>+</b><span>W1 &larr; PSU V+</span></div>
+        <div class="cell"><b>CH0</b><span>S0 base</span></div>
+        <div class="cell"><b>CH1</b><span>S1 shoulder</span></div>
+        <div class="cell"><b>CH2</b><span>S2 elbow</span></div>
+        <div class="cell"><b>CH3</b><span>S3 wrist pitch</span></div>
+        <div class="cell"><b>CH4</b><span>S4 wrist roll</span></div>
+        <div class="cell"><b>CH5</b><span>S5 gripper</span></div>
+        <div class="cell free"><b>CH6&ndash;15</b><span>free</span></div>
+      </div>
+    </div>
+    <div class="strip">
+      <span class="label">Arduino Uno</span>
+      <div class="cells">
+        <div class="cell"><b>5V</b><span>W3 &rarr; PCA VCC</span></div>
+        <div class="cell"><b>GND</b><span>W4 &rarr; PCA GND</span></div>
+        <div class="cell"><b>A4</b><span>W5 &rarr; PCA SDA</span></div>
+        <div class="cell"><b>A5</b><span>W6 &rarr; PCA SCL</span></div>
+        <div class="cell res"><b>USB</b><span>W7 &larr; laptop</span></div>
+        <div class="cell free"><b>D2&ndash;D13</b><span>unused</span></div>
+      </div>
+      <p class="figcap">The Uno's 5V pin powers only the PCA9685 chip here, a few milliamps. Servo power never comes from the Uno.</p>
+    </div>
+    <div class="strip">
+      <span class="label">5 V power supply &middot; terminal block, left to right</span>
+      <div class="cells">
+        <div class="cell"><b>L</b><span>M1 brown</span></div>
+        <div class="cell"><b>N</b><span>M2 blue</span></div>
+        <div class="cell"><b>&#9178;</b><span>M3 green-yellow</span></div>
+        <div class="cell"><b>V&minus;</b><span>W2 &rarr; PCA &minus;</span></div>
+        <div class="cell free"><b>V&minus;</b><span>empty</span></div>
+        <div class="cell"><b>V+</b><span>W1 &rarr; PCA +</span></div>
+        <div class="cell free"><b>V+</b><span>empty</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Procedure -->
+<section id="procedure">
+  <div class="sec-head">
+    <h2>Wiring procedure</h2>
+    <p class="prose">Follow the steps in order, with the mains plug and the laptop USB cable unplugged unless a step says otherwise. The ticks are kept in this browser.</p>
+  </div>
+  <span class="progress" id="progress" aria-live="polite"></span>
+  <ol class="steps" id="steps">
+    <li><label><input type="checkbox" data-k="1"><span class="body"><strong>Read the power supply's label.</strong>
+      <ul>
+        <li>The output must say <strong>5&nbsp;V</strong>. If it says 12&nbsp;V or 24&nbsp;V, stop: +V ADJ cannot bring it down to 5&nbsp;V, and that voltage would destroy the servos and the PCA9685.</li>
+        <li>The output current must be <strong>5&nbsp;A or more</strong>.</li>
+      </ul></span></label></li>
+    <li><label><input type="checkbox" data-k="2"><span class="body"><strong>Connect the mains cable, with the plug out of the socket.</strong>
+      <ul>
+        <li>M1: brown &rarr; L. M2: blue &rarr; N. M3: green-yellow &rarr; &#9178;.</li>
+        <li>Strip about 6&nbsp;mm, tighten each screw, and check that no loose strand reaches the next terminal. Close the clear cover.</li>
+        <li>If you have not wired mains before, have someone experienced check this step before the first plug-in.</li>
+      </ul></span></label></li>
+    <li><label><input type="checkbox" data-k="3"><span class="body"><strong>Set the output voltage, with nothing on V+ or V&minus;.</strong>
+      <ul>
+        <li>Plug in. Measure between a V+ and a V&minus; screw with the multimeter on DC volts.</li>
+        <li>Turn +V ADJ with an insulated screwdriver to 5.5&nbsp;V (5.0&ndash;6.0&nbsp;V is acceptable).</li>
+        <li>Unplug and wait until the LED goes out.</li>
+      </ul></span></label></li>
+    <li><label><input type="checkbox" data-k="4"><span class="body"><strong>Connect servo power to the PCA9685.</strong>
+      <ul>
+        <li>W1: power supply V+ &rarr; green terminal +.</li>
+        <li>W2: power supply V&minus; &rarr; green terminal &minus;.</li>
+        <li>Strip 5&nbsp;mm and twist the strands (or crimp a ferrule) so the wire fits the small terminal. Check the polarity twice.</li>
+      </ul></span></label></li>
+    <li><label><input type="checkbox" data-k="5"><span class="body"><strong>Connect the PCA9685 logic header to the Uno.</strong>
+      <ul>
+        <li>W3: PCA9685 VCC &rarr; Uno 5V.</li>
+        <li>W4: PCA9685 GND &rarr; Uno GND.</li>
+        <li>W5: PCA9685 SDA &rarr; Uno A4.</li>
+        <li>W6: PCA9685 SCL &rarr; Uno A5.</li>
+        <li>Leave OE and the header's V+ pin empty.</li>
+      </ul></span></label></li>
+    <li><label><input type="checkbox" data-k="6"><span class="body"><strong>Plug in the six servos.</strong>
+      <ul>
+        <li>S0 base &rarr; CH0, S1 shoulder &rarr; CH1, S2 elbow &rarr; CH2, S3 wrist pitch &rarr; CH3, S4 wrist roll &rarr; CH4, S5 gripper &rarr; CH5.</li>
+        <li>Yellow (or orange) on the PWM row, red on the V+ row, brown (or black) on the GND row at the board edge. See <a href="#plugs">Servo plugs</a>.</li>
+        <li>Clear the space around the arm and set it near its home position by hand.</li>
+      </ul></span></label></li>
+    <li><label><input type="checkbox" data-k="7"><span class="body"><strong>Check every wire against the wire list.</strong>
+      <ul>
+        <li>Nothing on the PCA9685 header's V+ pin.</li>
+        <li>No wire from the power supply reaches the Uno.</li>
+      </ul></span></label></li>
+  </ol>
+  <button class="reset" type="button" id="reset">Clear all ticks</button>
+</section>
+
+<!-- Test -->
+<section id="test">
+  <div class="sec-head">
+    <h2>Power-up and test</h2>
+    <p class="prose">The first four steps check the arm on its own. The camera is added in the last two.</p>
+  </div>
+  <ol class="plain">
+    <li><strong>W7:</strong> plug the laptop USB cable into the Uno. The POWER LED on the PCA9685 lights.</li>
+    <li>In the Arduino IDE, install <code>Adafruit PWM Servo Driver Library</code> from the Library Manager, then upload <code>firmware/arm_controller/arm_controller.ino</code>. Note the port (for example <code>COM3</code>).</li>
+    <li>Plug in the power supply. The servos move to HOME (90&deg;, gripper 60&deg;).</li>
+    <li>In the Serial Monitor at 115200, send <code>PING</code> (reply <code>OK PONG</code>), then <code>SPEED 0.5</code> and <code>HOME</code>. Close the Serial Monitor; Python needs the port.</li>
+    <li>Teach the poses once, then check the camera:
+      <pre>python teach.py --port COM3        # save home, above_pick, pick, bin_A … bin_D
+python vision.py --once              # opens camera 0, prints the top 3 guesses</pre>
+      If the wrong camera opens or it fails, add <code>--camera 1</code>. Close Teams or Zoom if they hold the camera.</li>
+    <li>Run the full test on the branch:
+      <pre>git switch laptop-camera-test
+python main.py --port COM3 --vision laptop --agent offline</pre>
+      Hold an object in front of the screen, press Enter. The arm picks from the pick point and places in <code>bin_D</code>.</li>
+  </ol>
+  <h3>Power-down order</h3>
+  <ol class="plain">
+    <li>Unplug the power supply's mains plug first. The arm may sag.</li>
+    <li>Then unplug the USB cable. Change wiring only with both disconnected.</li>
+  </ol>
+</section>
+
+<!-- Wires -->
+<section id="wires">
+  <div class="sec-head">
+    <h2>Wire list</h2>
+  </div>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>Wire</th><th>From</th><th>To</th><th>Carries</th><th>Step</th></tr></thead>
+      <tbody>
+        <tr><td class="k">M1</td><td>Mains cable, brown</td><td>Power supply L</td><td>230 V AC live</td><td>2</td></tr>
+        <tr><td class="k">M2</td><td>Mains cable, blue</td><td>Power supply N</td><td>230 V AC neutral</td><td>2</td></tr>
+        <tr><td class="k">M3</td><td>Mains cable, green-yellow</td><td>Power supply &#9178;</td><td>Protective earth</td><td>2</td></tr>
+        <tr><td class="k">W1</td><td>Power supply V+</td><td>PCA9685 terminal +</td><td>Servo power, 5.5 V</td><td>4</td></tr>
+        <tr><td class="k">W2</td><td>Power supply V&minus;</td><td>PCA9685 terminal &minus;</td><td>Servo ground</td><td>4</td></tr>
+        <tr><td class="k">W3</td><td>PCA9685 VCC</td><td>Uno 5V</td><td>Logic power</td><td>5</td></tr>
+        <tr><td class="k">W4</td><td>PCA9685 GND</td><td>Uno GND</td><td>Logic and common ground</td><td>5</td></tr>
+        <tr><td class="k">W5</td><td>PCA9685 SDA</td><td>Uno A4</td><td>I²C data</td><td>5</td></tr>
+        <tr><td class="k">W6</td><td>PCA9685 SCL</td><td>Uno A5</td><td>I²C clock</td><td>5</td></tr>
+        <tr><td class="k">S0&ndash;S5</td><td>Servo plugs: base &hellip; gripper</td><td>PCA9685 CH0&ndash;CH5</td><td>Signal, V+, GND</td><td>6</td></tr>
+        <tr><td class="k">W7</td><td>Laptop USB</td><td>Uno USB port</td><td>Uno power and commands</td><td>Test 1</td></tr>
+        <tr><td class="k">&mdash;</td><td>Laptop built-in camera</td><td>&mdash;</td><td>No wire; camera index 0</td><td>Test 5</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- Limits -->
+<section id="limits">
+  <div class="sec-head">
+    <h2>Limitations</h2>
+  </div>
+  <ul class="plain">
+    <li><strong>Test model only.</strong> <code>vision.py</code> uses a ready-trained model for 1,000 everyday objects, not the project's classes, so every object goes to <code>bin_D</code>. It proves the chain camera &rarr; classification &rarr; agent &rarr; arm works; it does not measure the project's accuracy.</li>
+    <li><strong>Camera position.</strong> The camera looks out of the screen, not down at the pick point, so it sees the object you hold up, not the object the arm picks. Training photos must come from the USB webcam mounted above the belt on <code>main</code>.</li>
+    <li><strong>Untested on hardware.</strong> The wiring and the arm firmware have not been run on a real board. Keep <code>SPEED 0.5</code> for the first runs.</li>
+  </ul>
+</section>
+
+<footer>
+  <p>Channel order and address follow <code>firmware/arm_controller/arm_controller.ino</code>. Camera index and commands follow <code>vision.py</code> and README section 7 on branch <code>laptop-camera-test</code>.</p>
+  <p>Related sheets: <a href="pca_camera_wiring.html">pca_camera_wiring.html</a> (with the OV7670) and <a href="vision_flow.html">vision_flow.html</a>.</p>
+</footer>
+
+</div>
+
+<script>
+(function () {
+  var KEY = 'laptop-camera-wiring-steps';
+  var boxes = document.querySelectorAll('#steps input');
+  var progress = document.getElementById('progress');
+  var saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+  function update() {
+    var n = 0, state = {};
+    boxes.forEach(function (b) { if (b.checked) { n++; state[b.dataset.k] = 1; } });
+    progress.textContent = n + ' of ' + boxes.length + ' steps done';
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  }
+  boxes.forEach(function (b) { b.checked = !!saved[b.dataset.k]; b.addEventListener('change', update); });
+  document.getElementById('reset').addEventListener('click', function () {
+    boxes.forEach(function (b) { b.checked = false; });
+    update();
+  });
+  update();
+})();
+</script>
+</body>
+</html>

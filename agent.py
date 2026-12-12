@@ -1,14 +1,15 @@
 """
-agent.py: الوكيل الذكي. يُستدعى فقط عندما تكون ثقة نموذج الرؤية منخفضة.
+agent.py: the smart agent. It is called only when the vision model's confidence is low.
 
-الفكرة: الرؤية تعطي ترشيحات + ثقة. الـ agent يقرأ ملفات الأصناف والقواعد من الـ vault
-ويقرر، ثم يستدعي submit_decision. لا يحرّك الذراع بنفسه، بل يعيد قراراً يتحقق منه الكود.
+The idea: vision gives candidates + confidence. The agent reads the class files and rules from
+the vault and decides, then calls submit_decision. It never moves the arm itself; it returns a
+decision that the code checks.
 
-المتطلبات:  pip install anthropic   ثم ضع المفتاح:  ANTHROPIC_API_KEY
-النموذج: متغير البيئة CLAUDE_MODEL (الافتراضي أدناه). راجع الاسم الحالي في
-         https://platform.claude.com/docs/en/about-claude/models/overview
-ملاحظة: مع نماذج Sonnet 5.5 لا يُسمح بـ tool_choice من نوع any/tool، لذلك نستخدم auto
-        ونكرر الطلب حتى يستدعي submit_decision.
+Requirements:  pip install anthropic   then set the key:  ANTHROPIC_API_KEY
+Model: the CLAUDE_MODEL environment variable (default below). Check the current name at
+       https://platform.claude.com/docs/en/about-claude/models/overview
+Note: Sonnet 5.5 models do not allow tool_choice of type any/tool, so we use auto
+      and repeat the request until it calls submit_decision.
 """
 import json
 import os
@@ -39,7 +40,7 @@ Rules:
   proposal for the human to approve; it never changes behaviour by itself.
 - Finish by calling submit_decision exactly once. confidence is your own 0-1 estimate.
   If you are not confident (below 0.6) set ask_user=true so a human confirms.
-- Write `reason` in Arabic, at most 25 words."""
+- Write `reason` in English, at most 25 words."""
 
 TOOLS = [
     {
@@ -97,11 +98,11 @@ class Agent:
             client = anthropic.Anthropic(timeout=30.0, max_retries=1)
         self.client = client
 
-    # ---- تنفيذ الأدوات ----
+    # ---- Tool execution ----
     def _run_tool(self, name, args):
         try:
             if name == "list_classes":
-                return ", ".join(self.vault.list_classes()) or "(لا يوجد)"
+                return ", ".join(self.vault.list_classes()) or "(none)"
             if name == "read_class_note":
                 return self.vault.read_class(args.get("label", ""))
             if name == "read_rules":
@@ -110,7 +111,7 @@ class Agent:
                 return "saved proposal: " + self.vault.propose_rule(
                     args.get("title", "rule"), args.get("text", ""), args.get("evidence", ""))
             return f"unknown tool: {name}"
-        except Exception as e:  # الأداة لا تُسقط الحلقة
+        except Exception as e:  # a tool error must not break the loop
             return f"tool error: {e}"
 
     def _to_decision(self, args, vision):
@@ -119,7 +120,7 @@ class Agent:
         reason = str(args.get("reason", ""))
         if label not in self.known:
             ask = True
-            reason = f"(صنف غير معروف '{label}') " + reason
+            reason = f"(unknown class '{label}') " + reason
             label = vision["top"][0][0]
         try:
             conf = float(args.get("confidence", 0))
@@ -127,7 +128,7 @@ class Agent:
             conf = 0.0
         return Decision(label, max(0.0, min(1.0, conf)), reason, ask, "agent")
 
-    # ---- القرار ----
+    # ---- Decision ----
     def decide(self, vision):
         """vision = {"top": [(label, conf), ...], "image_id": str}"""
         task = {"vision_candidates": [{"label": l, "confidence": round(c, 3)} for l, c in vision["top"]],
@@ -156,16 +157,16 @@ class Agent:
                  "content": self._run_tool(c.name, dict(c.input))} for c in calls]})
 
         top = vision["top"][0]
-        return Decision(top[0], top[1], "الـ agent لم ينهِ قراره في الوقت المحدد", True, "fallback")
+        return Decision(top[0], top[1], "The agent did not finish its decision in time", True, "fallback")
 
 
 class OfflineAgent:
-    """بديل بدون إنترنت أو API: يأخذ أعلى ترشيح، ويطلب مستخدماً إن كانت الثقة ضعيفة."""
+    """Fallback with no internet or API: takes the top candidate, and asks the user if confidence is low."""
 
     def __init__(self, ask_threshold=0.5):
         self.ask_threshold = ask_threshold
 
     def decide(self, vision):
         label, conf = vision["top"][0]
-        return Decision(label, conf, "بدون agent: أعلى احتمال من الرؤية",
+        return Decision(label, conf, "No agent: highest vision probability",
                         conf < self.ask_threshold, "offline")

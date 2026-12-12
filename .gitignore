@@ -5,3 +5,5 @@ __pycache__/
 models/
 captures/
 vault/
+camera_calib.json
+background.png

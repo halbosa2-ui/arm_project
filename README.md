@@ -6,8 +6,11 @@
 | `firmware/servo_test/servo_test.ino` | **ابدأ به**: اختبار سيرفو واحد، وتوسيط الستة قبل تركيب الذراع |
 | `firmware/arm_controller_direct/arm_controller_direct.ino` | **النسخة المناسبة لك الآن**: تقود 6 سيرفو مباشرة من أطراف الأردوينو بدون PCA9685 |
 | `firmware/arm_controller/arm_controller.ino` | نسخة بديلة لاحقاً عند توفر PCA9685 (نفس البروتوكول) |
-| `arm.py` | التحكم بالذراع من بايثون + وضع محاكاة بدون عتاد |
-| `teach.py` | أداة تعليم الأوضاع (home, above_pick, pick, bin_A...) |
+| `arm.py` | التحكم بالذراع من بايثون + وضع محاكاة بدون عتاد + `pick_at` (الالتقاط حيث تراه الكاميرا) |
+| `locate.py` | يجد الجسم بالكاميرا ويعطي موقعه بالسنتيمتر وزاوية الإمساك، ومعايرة الكاميرا |
+| `kinematics.py` | الكينماتيكا العكسية: من (x, y, z) بالسنتيمتر إلى زوايا السيرفو، وخريطة الوصول |
+| `test_pipeline.py` | اختبار السلسلة كاملة بدون عتاد: كاميرا ← موقع ← زوايا ← ذراع |
+| `teach.py` | أداة المعايرة: إيجاد center و sign لكل سيرفو، وزاويتا المقبض، والأمر `xyz` للتحقق |
 | `vault.py` | الدماغ الثاني (Obsidian vault) وصلاحيات القراءة والكتابة |
 | `agent.py` | الـ agent عبر Claude API + بديل بدون إنترنت |
 | `main.py` | الربط: رؤية ← (agent) ← ذراع ← سجل |
@@ -47,15 +50,18 @@ python teach.py --port COM3        # على العتاد (لينكس: /dev/ttyAC
 حرّك كل مفصل بخطوات صغيرة (`j 1 +5`) حتى قرب حدّه الميكانيكي، وسجّل أصغر وأكبر زاوية آمنة،
 ثم ضعها في `MIN_DEG / MAX_DEG` داخل ملف `.ino` وفي `LIMITS` داخل `arm.py` وأعد الرفع.
 
-### 5) تعليم الأوضاع
+### 5) الالتقاط بالكاميرا (بدل تعليم الأوضاع)
+لم تعد أوضاع الالتقاط تُعلَّم باليد: الكاميرا تجد الجسم، و`kinematics.py` يحسب الزوايا.
+الخطوات كاملة بالرسوم في `camera_pick_guide.html`. باختصار:
 ```
-go ... / j ... / m ...      حرّك
-g open , g close            ثم  gset open , gset close   لحفظ زاويتي المقبض
-save home
-save above_pick   (فوق نقطة الالتقاط)
-save pick         (عند الجسم والمقبض مفتوح)
-save bin_A  save bin_B  save bin_C  save bin_D   (فوق كل صندوق)
+python test_pipeline.py                       # يجب أن تظهر: All tests passed
+python kinematics.py --map                    # reach_map.png: أين تصل الذراع
+python teach.py --port COM3                   # قِس center و sign لكل سيرفو، و gset open / gset close
+python locate.py calibrate --camera 1         # انقر العلامات الأربع ثم b والسير فارغ
+python locate.py --camera 1                   # تحقق بالمسطرة من x و y
+python run.py --vision camera                 # التشغيل الكامل
 ```
+أطوال الذراع و center و sign في `config.json` تحت `geometry`، ولن يتحرك العتاد حتى تضع `"measured": true`.
 
 ### 6) التجربة
 ```
@@ -73,7 +79,7 @@ python main.py --port COM3 --agent claude                # مع الـ agent
 pip install -r requirements.txt
 python vision.py                                     # نافذة حية: امسك الجسم، مسافة = تصنيف، q = خروج
 python vision.py --once                              # صورة واحدة وتطبع أفضل 3 أصناف
-python main.py --dry-run --vision laptop --agent offline   # المسار كاملاً: كاميرا ← agent ← ذراع وهمية ← vault
+python main.py --dry-run --vision camera --camera 0  # المسار كاملاً: كاميرا ← موقع ← agent ← ذراع وهمية ← vault (بعد locate.py calibrate)
 ```
 - **رقم الكاميرا:** المدمجة غالباً `0`. إن فتحت كاميرا أخرى أو ظهر خطأ "تعذر فتح الكاميرا"، أضف `--camera 1` (أو `2`).
   وإن استمر الخطأ: أغلق أي برنامج يستخدم الكاميرا (Teams، Zoom) وفعّل إذن الكاميرا في إعدادات الخصوصية بويندوز.

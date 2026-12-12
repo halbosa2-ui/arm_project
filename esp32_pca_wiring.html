@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ESP32 / Arduino Uno + PCA9685 Arm Wiring</title>
+<style>
+  :root {
+    --bg: #f7f6f2; --card: #ffffff; --text: #1d1d1b; --muted: #5d5c57; --line: #dcdad2;
+    --accent: #1f5fa8; --warn-bg: #fff4e0; --warn: #9a5a00; --bad-bg: #fdecec; --bad: #a32020;
+    --ok-bg: #e9f5ec; --ok: #1d6b35;
+    --wire-red: #d0342c; --wire-brown: #6b4423; --wire-orange: #e8891c; --wire-gnd: #1d1d1b;
+    --wire-sda: #2f6fd6; --wire-scl: #2e9b4f; --wire-3v3: #8a3ffc;
+    --board: #1b6f8a; --esp: #3b3b3b; --hi: #fff1c2;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #161614; --card: #21211e; --text: #ecebe6; --muted: #a9a8a1; --line: #3a3934;
+      --accent: #7fb2ec; --warn-bg: #3a2c12; --warn: #f2c26b; --bad-bg: #3d1a1a; --bad: #f19a9a;
+      --ok-bg: #16301e; --ok: #8fd6a4;
+      --wire-red: #f0645c; --wire-brown: #b8875c; --wire-orange: #f5a54a; --wire-gnd: #d8d6cf;
+      --wire-sda: #6fa3f0; --wire-scl: #5cc47c; --wire-3v3: #b48cff;
+      --board: #2c8fae; --esp: #9a9a94; --hi: #4a3d12;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 920px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 6px; }
+  h2 { font-size: 1.3rem; margin: 40px 0 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+  h3 { font-size: 1.05rem; margin: 22px 0 8px; }
+  p, li { max-width: 72ch; }
+  .lead { color: var(--muted); margin-top: 0; }
+  code { font-family: ui-monospace, Consolas, monospace; font-size: .92em; background: var(--card);
+         border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; }
+  .table-wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; background: var(--card); font-size: .95rem; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-weight: 600; background: var(--bg); }
+  tr.hi td { background: var(--hi); }
+  .pin { font-weight: 700; color: var(--accent); white-space: nowrap; }
+  .box { border-radius: 8px; padding: 12px 16px; margin: 16px 0; }
+  .box p { margin: 4px 0; }
+  .warn { background: var(--warn-bg); border: 1px solid var(--warn); }
+  .bad  { background: var(--bad-bg);  border: 1px solid var(--bad); }
+  .ok   { background: var(--ok-bg);   border: 1px solid var(--ok); }
+  .box strong.t { display: block; margin-bottom: 4px; }
+  .bad strong.t { color: var(--bad); } .warn strong.t { color: var(--warn); } .ok strong.t { color: var(--ok); }
+  .sw { display: inline-block; width: 12px; height: 12px; border-radius: 2px; vertical-align: -1px; margin-right: 6px; }
+  figure { margin: 16px 0; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
+  figure svg { width: 100%; height: auto; display: block; }
+  figcaption { color: var(--muted); font-size: .9rem; margin-top: 8px; }
+  svg text { fill: var(--text); font: 13px system-ui, sans-serif; }
+  svg .small { font-size: 11px; fill: var(--muted); }
+  svg .b { font-weight: 600; }
+  ol li, ul li { margin-bottom: 6px; }
+  pre { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; overflow-x: auto;
+        font: 14px/1.5 ui-monospace, Consolas, monospace; }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Wiring the Arm: ESP32 or Arduino Uno → PCA9685 → Servos</h1>
+<p class="lead">Two ways to drive the same arm: an ESP32 DevKit (ESP32-WROOM-32), sections 1–6 and 8, or an Arduino Uno, section 7. Only the four logic wires to the PCA9685 change between them. The PCA9685, the servo supply, the six MG996R servos, the channel numbers and the angle limits are the same for both, and match <code>firmware/arm_controller/arm_controller.ino</code>.</p>
+<p>Wire up <strong>one board only</strong>. Never connect the ESP32 and the Uno to the PCA9685 at the same time.</p>
+
+<h2>1. What changes from the Uno</h2>
+<div class="table-wrap">
+<table>
+  <tr><th>PCA9685 pin</th><th>Was on the Uno</th><th>Now on the ESP32</th><th>Why it changed</th></tr>
+  <tr><td>VCC (logic power)</td><td>5V</td><td class="pin">3V3</td><td>The ESP32 runs at 3.3 V. Its pins are <strong>not</strong> 5 V tolerant (see section 6).</td></tr>
+  <tr><td>GND</td><td>GND</td><td class="pin">GND</td><td>Same.</td></tr>
+  <tr><td>SDA</td><td>A4</td><td class="pin">GPIO21</td><td>Default I2C data pin on the ESP32.</td></tr>
+  <tr><td>SCL</td><td>A5</td><td class="pin">GPIO22</td><td>Default I2C clock pin on the ESP32.</td></tr>
+</table>
+</div>
+<p>Everything on the servo side of the PCA9685 is unchanged: same supply on the screw terminal, same servo plugs on CH0–CH5.</p>
+<p>The pins may be printed as <code>G21</code>, <code>D21</code>, <code>IO21</code> or just <code>21</code>, depending on the board. They're the same pin.</p>
+
+<h2>2. Parts</h2>
+<div class="table-wrap">
+<table>
+  <tr><th>Part</th><th>Notes</th></tr>
+  <tr><td>ESP32 DevKit</td><td>ESP32-WROOM-32 board, 30 or 38 pins. Powered by its USB cable from the laptop. Use a USB cable that carries data, not a charge-only cable.</td></tr>
+  <tr><td>PCA9685 16-channel servo board</td><td>I2C address <code>0x40</code> (no address pads bridged).</td></tr>
+  <tr><td>6 × MG996R</td><td>CH0 base, CH1 shoulder, CH2 elbow, CH3 wrist pitch, CH4 wrist roll, CH5 gripper.</td></tr>
+  <tr><td>Servo supply</td><td>5–6 V, <strong>at least 5 A</strong> (10 A recommended). Set to 5.5 V and never above 6 V.</td></tr>
+  <tr><td>Capacitor</td><td>470–1000 µF electrolytic, 10 V or more, across V+ and GND at the screw terminal.</td></tr>
+  <tr><td>Jumper wires</td><td>4 female–female wires from the ESP32 to the PCA9685 header.</td></tr>
+  <tr><td>Thick wire</td><td>18–20 AWG (0.75 mm²) for supply → screw terminal.</td></tr>
+</table>
+</div>
+
+<div class="box warn">
+  <strong class="t">Check the servo supply first</strong>
+  <p>In the last session the 5.5 V supply was the suspected cause of the arm power fault. Before you wire the arm, measure it with a meter (it should read 5.0–6.0 V) and read the current rating on its label (5 A or more). Replace it if either is wrong.</p>
+</div>
+
+<h2>3. Wire list</h2>
+
+<h3>A. ESP32 → PCA9685 (4 wires, logic side)</h3>
+<div class="table-wrap">
+<table>
+  <tr><th>#</th><th>ESP32 pin</th><th>PCA9685 header pin</th><th>Color in the diagram</th></tr>
+  <tr><td>L1</td><td class="pin">3V3</td><td class="pin">VCC</td><td><span class="sw" style="background:var(--wire-3v3)"></span>Purple</td></tr>
+  <tr><td>L2</td><td class="pin">GND</td><td class="pin">GND</td><td><span class="sw" style="background:var(--wire-gnd)"></span>Black</td></tr>
+  <tr><td>L3</td><td class="pin">GPIO21</td><td class="pin">SDA</td><td><span class="sw" style="background:var(--wire-sda)"></span>Blue</td></tr>
+  <tr><td>L4</td><td class="pin">GPIO22</td><td class="pin">SCL</td><td><span class="sw" style="background:var(--wire-scl)"></span>Green</td></tr>
+  <tr><td>—</td><td>—</td><td>OE</td><td>Leave empty (the board pulls it low, so outputs are on).</td></tr>
+  <tr><td>—</td><td>—</td><td>V+ on the 6-pin header</td><td>Leave empty. It's joined to the screw terminal inside the board.</td></tr>
+</table>
+</div>
+
+<h3>B. Servo supply → PCA9685 (2 wires, power side)</h3>
+<div class="table-wrap">
+<table>
+  <tr><th>#</th><th>From</th><th>To</th></tr>
+  <tr><td>P1</td><td>Supply <strong>+V</strong></td><td>PCA9685 green screw terminal <strong>V+</strong></td></tr>
+  <tr><td>P2</td><td>Supply <strong>−V / COM</strong></td><td>PCA9685 green screw terminal <strong>GND</strong></td></tr>
+  <tr><td>C1</td><td>Capacitor + leg (longer)</td><td>Screw terminal V+. The striped (−) leg goes to GND.</td></tr>
+</table>
+</div>
+<p>Follow the <strong>+</strong> and <strong>−</strong> marks printed beside the terminal on the board. The PCA9685 has a reverse-polarity diode on most boards, but don't rely on it.</p>
+
+<h3>C. PCA9685 → servos (6 plugs)</h3>
+<div class="table-wrap">
+<table>
+  <tr><th>Channel</th><th>Joint</th><th>Start angle (HOME)</th><th>Safe range in code</th></tr>
+  <tr><td class="pin">CH0</td><td>Base</td><td>90°</td><td>0–180°</td></tr>
+  <tr><td class="pin">CH1</td><td>Shoulder</td><td>90°</td><td>15–165°</td></tr>
+  <tr><td class="pin">CH2</td><td>Elbow</td><td>90°</td><td>0–180°</td></tr>
+  <tr><td class="pin">CH3</td><td>Wrist pitch (up/down)</td><td>90°</td><td>0–180°</td></tr>
+  <tr><td class="pin">CH4</td><td>Wrist roll (rotate)</td><td>90°</td><td>0–180°</td></tr>
+  <tr class="hi"><td class="pin">CH5</td><td><strong>Gripper</strong> (tested first, see section 8)</td><td>60° (open)</td><td>20–120°</td></tr>
+</table>
+</div>
+<p>Each plug goes in one 3-pin column. The rows on the board are labelled; match the wire colors:</p>
+<div class="table-wrap">
+<table>
+  <tr><th>Servo wire</th><th>PCA9685 row</th></tr>
+  <tr><td><span class="sw" style="background:var(--wire-brown)"></span>Brown (or black)</td><td><strong>GND</strong> (outer row, at the board edge)</td></tr>
+  <tr><td><span class="sw" style="background:var(--wire-red)"></span>Red</td><td><strong>V+</strong> (middle row)</td></tr>
+  <tr><td><span class="sw" style="background:var(--wire-orange)"></span>Orange (or yellow)</td><td><strong>PWM</strong> (inner row)</td></tr>
+</table>
+</div>
+
+<h2>4. Wiring diagram</h2>
+<figure>
+<svg viewBox="0 0 900 530" role="img" aria-label="ESP32 3V3, GND, GPIO21 and GPIO22 connect to PCA9685 VCC, GND, SDA and SCL. The 5.5 V supply feeds the PCA9685 screw terminal with a capacitor across it. Six servo cables leave PCA9685 channels 0 to 5; channel 5 is the gripper. The ESP32 is powered by USB from the laptop.">
+  <!-- Servo supply -->
+  <rect x="380" y="18" width="240" height="66" rx="8" fill="none" stroke="var(--text)" stroke-width="2"/>
+  <text x="500" y="44" text-anchor="middle" class="b">Servo supply 5.5 V</text>
+  <text x="500" y="62" text-anchor="middle" class="small">5–6 V, 5 A or more (10 A better)</text>
+  <text x="450" y="78" text-anchor="middle" class="small">+V</text>
+  <text x="550" y="78" text-anchor="middle" class="small">−V</text>
+
+  <!-- Supply to screw terminal -->
+  <line x1="450" y1="84" x2="450" y2="172" stroke="var(--wire-red)" stroke-width="5"/>
+  <line x1="550" y1="84" x2="550" y2="172" stroke="var(--wire-gnd)" stroke-width="5"/>
+  <text x="440" y="110" text-anchor="end" class="small">P1 (thick)</text>
+  <text x="560" y="110" class="small">P2 (thick)</text>
+
+  <!-- Capacitor -->
+  <line x1="450" y1="140" x2="494" y2="140" stroke="var(--text)" stroke-width="2"/>
+  <line x1="494" y1="128" x2="494" y2="152" stroke="var(--text)" stroke-width="2"/>
+  <line x1="506" y1="128" x2="506" y2="152" stroke="var(--text)" stroke-width="2"/>
+  <line x1="506" y1="140" x2="550" y2="140" stroke="var(--text)" stroke-width="2"/>
+  <text x="500" y="122" text-anchor="middle" class="small">C1 1000 µF</text>
+  <text x="486" y="136" text-anchor="end" class="small">+</text>
+
+  <!-- PCA9685 board -->
+  <rect x="360" y="172" width="260" height="230" rx="8" fill="var(--board)" opacity="0.16" stroke="var(--board)" stroke-width="2"/>
+  <rect x="420" y="172" width="160" height="24" rx="3" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="1.5"/>
+  <text x="450" y="189" text-anchor="middle" class="b">V+</text>
+  <text x="550" y="189" text-anchor="middle" class="b">GND</text>
+  <text x="500" y="212" text-anchor="middle" class="small">screw terminal</text>
+  <text x="490" y="300" text-anchor="middle" class="b" style="font-size:16px">PCA9685</text>
+  <text x="490" y="318" text-anchor="middle" class="small">I2C address 0x40</text>
+
+  <!-- Header pins (left edge) -->
+  <g>
+    <circle cx="360" cy="232" r="4" fill="var(--text)"/><text x="370" y="236">GND</text>
+    <circle cx="360" cy="260" r="4" fill="var(--muted)"/><text x="370" y="264" class="small">OE (empty)</text>
+    <circle cx="360" cy="288" r="4" fill="var(--text)"/><text x="370" y="292">SCL</text>
+    <circle cx="360" cy="316" r="4" fill="var(--text)"/><text x="370" y="320">SDA</text>
+    <circle cx="360" cy="344" r="4" fill="var(--text)"/><text x="370" y="348">VCC</text>
+    <circle cx="360" cy="372" r="4" fill="var(--muted)"/><text x="370" y="376" class="small">V+ (empty)</text>
+  </g>
+
+  <!-- ESP32 -->
+  <rect x="40" y="190" width="170" height="210" rx="8" fill="var(--esp)" opacity="0.14" stroke="var(--esp)" stroke-width="2"/>
+  <text x="110" y="300" text-anchor="middle" class="b" style="font-size:16px">ESP32</text>
+  <text x="110" y="318" text-anchor="middle" class="small">DevKit (WROOM-32)</text>
+  <g>
+    <circle cx="210" cy="232" r="4" fill="var(--text)"/><text x="200" y="236" text-anchor="end">GND</text>
+    <circle cx="210" cy="288" r="4" fill="var(--text)"/><text x="200" y="292" text-anchor="end">GPIO22</text>
+    <circle cx="210" cy="316" r="4" fill="var(--text)"/><text x="200" y="320" text-anchor="end">GPIO21</text>
+    <circle cx="210" cy="344" r="4" fill="var(--text)"/><text x="200" y="348" text-anchor="end">3V3</text>
+  </g>
+
+  <!-- Logic wires -->
+  <line x1="214" y1="232" x2="356" y2="232" stroke="var(--wire-gnd)" stroke-width="3"/>
+  <line x1="214" y1="288" x2="356" y2="288" stroke="var(--wire-scl)" stroke-width="3"/>
+  <line x1="214" y1="316" x2="356" y2="316" stroke="var(--wire-sda)" stroke-width="3"/>
+  <line x1="214" y1="344" x2="356" y2="344" stroke="var(--wire-3v3)" stroke-width="3"/>
+  <text x="285" y="226" text-anchor="middle" class="small">L2 GND</text>
+  <text x="285" y="282" text-anchor="middle" class="small">L4 SCL</text>
+  <text x="285" y="310" text-anchor="middle" class="small">L3 SDA</text>
+  <text x="285" y="338" text-anchor="middle" class="small">L1 3.3 V</text>
+
+  <!-- Laptop + USB -->
+  <rect x="40" y="450" width="170" height="56" rx="6" fill="none" stroke="var(--text)" stroke-width="2"/>
+  <text x="125" y="474" text-anchor="middle" class="b">Laptop</text>
+  <text x="125" y="492" text-anchor="middle" class="small">Arduino IDE / Python</text>
+  <line x1="125" y1="400" x2="125" y2="450" stroke="var(--muted)" stroke-width="4"/>
+  <text x="135" y="430" class="small">USB: powers the ESP32 + serial</text>
+
+  <!-- Servo outputs: CH0..CH5 -->
+  <g>
+    <!-- each cable: brown (y-4), red (y), orange (y+4) -->
+    <g id="ch0">
+      <line x1="620" y1="226" x2="720" y2="226" stroke="var(--wire-brown)" stroke-width="2"/>
+      <line x1="620" y1="230" x2="720" y2="230" stroke="var(--wire-red)" stroke-width="2"/>
+      <line x1="620" y1="234" x2="720" y2="234" stroke="var(--wire-orange)" stroke-width="2"/>
+      <text x="628" y="221" class="small">CH0</text>
+      <rect x="720" y="216" width="150" height="28" rx="5" fill="var(--card)" stroke="var(--text)" stroke-width="1.5"/>
+      <text x="795" y="235" text-anchor="middle">Base</text>
+    </g>
+    <g>
+      <line x1="620" y1="258" x2="720" y2="258" stroke="var(--wire-brown)" stroke-width="2"/>
+      <line x1="620" y1="262" x2="720" y2="262" stroke="var(--wire-red)" stroke-width="2"/>
+      <line x1="620" y1="266" x2="720" y2="266" stroke="var(--wire-orange)" stroke-width="2"/>
+      <text x="628" y="253" class="small">CH1</text>
+      <rect x="720" y="248" width="150" height="28" rx="5" fill="var(--card)" stroke="var(--text)" stroke-width="1.5"/>
+      <text x="795" y="267" text-anchor="middle">Shoulder</text>
+    </g>
+    <g>
+      <line x1="620" y1="290" x2="720" y2="290" stroke="var(--wire-brown)" stroke-width="2"/>
+      <line x1="620" y1="294" x2="720" y2="294" stroke="var(--wire-red)" stroke-width="2"/>
+      <line x1="620" y1="298" x2="720" y2="298" stroke="var(--wire-orange)" stroke-width="2"/>
+      <text x="628" y="285" class="small">CH2</text>
+      <rect x="720" y="280" width="150" height="28" rx="5" fill="var(--card)" stroke="var(--text)" stroke-width="1.5"/>
+      <text x="795" y="299" text-anchor="middle">Elbow</text>
+    </g>
+    <g>
+      <line x1="620" y1="322" x2="720" y2="322" stroke="var(--wire-brown)" stroke-width="2"/>
+      <line x1="620" y1="326" x2="720" y2="326" stroke="var(--wire-red)" stroke-width="2"/>
+      <line x1="620" y1="330" x2="720" y2="330" stroke="var(--wire-orange)" stroke-width="2"/>
+      <text x="628" y="317" class="small">CH3</text>
+      <rect x="720" y="312" width="150" height="28" rx="5" fill="var(--card)" stroke="var(--text)" stroke-width="1.5"/>
+      <text x="795" y="331" text-anchor="middle">Wrist pitch</text>
+    </g>
+    <g>
+      <line x1="620" y1="354" x2="720" y2="354" stroke="var(--wire-brown)" stroke-width="2"/>
+      <line x1="620" y1="358" x2="720" y2="358" stroke="var(--wire-red)" stroke-width="2"/>
+      <line x1="620" y1="362" x2="720" y2="362" stroke="var(--wire-orange)" stroke-width="2"/>
+      <text x="628" y="349" class="small">CH4</text>
+      <rect x="720" y="344" width="150" height="28" rx="5" fill="var(--card)" stroke="var(--text)" stroke-width="1.5"/>
+      <text x="795" y="363" text-anchor="middle">Wrist roll</text>
+    </g>
+    <g>
+      <line x1="620" y1="386" x2="720" y2="386" stroke="var(--wire-brown)" stroke-width="2"/>
+      <line x1="620" y1="390" x2="720" y2="390" stroke="var(--wire-red)" stroke-width="2"/>
+      <line x1="620" y1="394" x2="720" y2="394" stroke="var(--wire-orange)" stroke-width="2"/>
+      <text x="628" y="381" class="small">CH5</text>
+      <rect x="720" y="376" width="150" height="28" rx="5" fill="var(--hi)" stroke="var(--accent)" stroke-width="2.5"/>
+      <text x="795" y="395" text-anchor="middle" class="b">Gripper</text>
+    </g>
+  </g>
+  <text x="795" y="428" text-anchor="middle" class="small">each plug: brown GND, red V+, orange PWM</text>
+  <text x="795" y="444" text-anchor="middle" class="small">gripper on CH5 is the first one to test</text>
+</svg>
+<figcaption>Servo power comes only from the screw terminal. The ESP32 gives the PCA9685 its 3.3 V logic power and the two I2C signals. Ground is shared through wire L2 and the board itself (the screw terminal GND and the header GND are the same net on the PCA9685).</figcaption>
+</figure>
+
+<h2>5. How power fits together</h2>
+<ul>
+  <li><strong>ESP32:</strong> powered by USB from the laptop.</li>
+  <li><strong>PCA9685 chip:</strong> powered by the ESP32's 3V3 pin through wire L1. It draws only a few milliamps.</li>
+  <li><strong>Servos:</strong> powered only by the servo supply, through the screw terminal and the board's V+ row.</li>
+  <li><strong>Common ground:</strong> wire L2. The screw terminal GND and the header GND are joined on the board, so L2 ties the supply −, the PCA9685 and the ESP32 together. You can confirm with a meter on continuity between the screw terminal GND and the ESP32 GND pin.</li>
+  <li><strong>Never</strong> connect the servo supply + to the ESP32 (5V, VIN or 3V3).</li>
+</ul>
+
+<h2>6. Why VCC goes to 3V3 and not to 5V</h2>
+<p>The PCA9685 board has pull-up resistors that hold SDA and SCL up at whatever voltage is on VCC. If VCC is 5 V, the ESP32's GPIO21 and GPIO22 see 5 V, which is above their 3.6 V limit and can damage them over time. With VCC on 3V3, the I2C lines sit at 3.3 V and everything is within spec.</p>
+<p>With VCC at 3.3 V, the PCA9685's PWM outputs are also 3.3 V. The MG996R reads a 3.3 V signal fine. The servo's motor power still comes from the 5.5 V on V+, so torque is not affected.</p>
+
+<h2>7. Arduino Uno instead of the ESP32</h2>
+<p>With the Uno, the PCA9685 and everything on its servo side stay exactly as in sections 3B, 3C and 5. Only the four logic wires change. The Uno runs at 5 V, so here VCC goes to <strong>5V</strong>, not 3.3V.</p>
+
+<h3>Uno → PCA9685 (4 wires, logic side)</h3>
+<div class="table-wrap">
+<table>
+  <tr><th>#</th><th>Arduino Uno pin</th><th>PCA9685 header pin</th><th>Color in the diagram</th></tr>
+  <tr><td>U1</td><td class="pin">5V</td><td class="pin">VCC</td><td><span class="sw" style="background:var(--wire-3v3)"></span>Purple</td></tr>
+  <tr><td>U2</td><td class="pin">GND</td><td class="pin">GND</td><td><span class="sw" style="background:var(--wire-gnd)"></span>Black</td></tr>
+  <tr><td>U3</td><td class="pin">A4</td><td class="pin">SDA</td><td><span class="sw" style="background:var(--wire-sda)"></span>Blue</td></tr>
+  <tr><td>U4</td><td class="pin">A5</td><td class="pin">SCL</td><td><span class="sw" style="background:var(--wire-scl)"></span>Green</td></tr>
+  <tr><td>—</td><td>—</td><td>OE, and V+ on the 6-pin header</td><td>Leave empty, as with the ESP32.</td></tr>
+</table>
+</div>
+<p>Newer Uno boards (R3 and later) also have pins labelled <strong>SDA</strong> and <strong>SCL</strong> next to AREF, near the USB socket. They're joined to A4 and A5 on the board, so you can use either pair, but not both.</p>
+<p>The supply goes into the screw terminal (P1, P2) and the servos plug into CH0–CH5, exactly as in sections 3B and 3C. The Uno's 5V pin powers only the PCA9685 chip. It must never power the servos.</p>
+
+<figure>
+<svg viewBox="0 0 900 530" role="img" aria-label="Arduino Uno 5V, GND, A4 and A5 connect to PCA9685 VCC, GND, SDA and SCL. The 5.5 V supply feeds the PCA9685 screw terminal with a capacitor across it. Six servo cables leave PCA9685 channels 0 to 5; channel 5 is the gripper. The Uno is powered by USB from the laptop.">
+  <!-- Servo supply -->
+  <rect x="380" y="18" width="240" height="66" rx="8" fill="none" stroke="var(--text)" stroke-width="2"/>
+  <text x="500" y="44" text-anchor="middle" class="b">Servo supply 5.5 V</text>
+  <text x="500" y="62" text-anchor="middle" class="small">5–6 V, 5 A or more (10 A better)</text>
+  <text x="450" y="78" text-anchor="middle" class="small">+V</text>
+  <text x="550" y="78" text-anchor="middle" class="small">−V</text>
+  <line x1="450" y1="84" x2="450" y2="172" stroke="var(--wire-red)" stroke-width="5"/>
+  <line x1="550" y1="84" x2="550" y2="172" stroke="var(--wire-gnd)" stroke-width="5"/>
+  <text x="440" y="110" text-anchor="end" class="small">P1 (thick)</text>
+  <text x="560" y="110" class="small">P2 (thick)</text>
+  <line x1="450" y1="140" x2="494" y2="140" stroke="var(--text)" stroke-width="2"/>
+  <line x1="494" y1="128" x2="494" y2="152" stroke="var(--text)" stroke-width="2"/>
+  <line x1="506" y1="128" x2="506" y2="152" stroke="var(--text)" stroke-width="2"/>
+  <line x1="506" y1="140" x2="550" y2="140" stroke="var(--text)" stroke-width="2"/>
+  <text x="500" y="122" text-anchor="middle" class="small">C1 1000 µF</text>
+  <text x="486" y="136" text-anchor="end" class="small">+</text>
+
+  <!-- PCA9685 board -->
+  <rect x="360" y="172" width="260" height="230" rx="8" fill="var(--board)" opacity="0.16" stroke="var(--board)" stroke-width="2"/>
+  <rect x="420" y="172" width="160" height="24" rx="3" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="1.5"/>
+  <text x="450" y="189" text-anchor="middle" class="b">V+</text>
+  <text x="550" y="189" text-anchor="middle" class="b">GND</text>
+  <text x="500" y="212" text-anchor="middle" class="small">screw terminal</text>
+  <text x="490" y="300" text-anchor="middle" class="b" style="font-size:16px">PCA9685</text>
+  <text x="490" y="318" text-anchor="middle" class="small">I2C address 0x40</text>
+  <g>
+    <circle cx="360" cy="232" r="4" fill="var(--text)"/><text x="370" y="236">GND</text>
+    <circle cx="360" cy="260" r="4" fill="var(--muted)"/><text x="370" y="264" class="small">OE (empty)</text>
+    <circle cx="360" cy="288" r="4" fill="var(--text)"/><text x="370" y="292">SCL</text>
+    <circle cx="360" cy="316" r="4" fill="var(--text)"/><text x="370" y="320">SDA</text>
+    <circle cx="360" cy="344" r="4" fill="var(--text)"/><text x="370" y="348">VCC</text>
+    <circle cx="360" cy="372" r="4" fill="var(--muted)"/><text x="370" y="376" class="small">V+ (empty)</text>
+  </g>
+
+  <!-- Arduino Uno -->
+  <rect x="40" y="190" width="170" height="210" rx="8" fill="var(--board)" opacity="0.14" stroke="var(--board)" stroke-width="2"/>
+  <text x="110" y="300" text-anchor="middle" class="b" style="font-size:16px">Arduino Uno</text>
+  <text x="110" y="318" text-anchor="middle" class="small">5 V logic</text>
+  <g>
+    <circle cx="210" cy="232" r="4" fill="var(--text)"/><text x="200" y="236" text-anchor="end">GND</text>
+    <circle cx="210" cy="288" r="4" fill="var(--text)"/><text x="200" y="292" text-anchor="end">A5 (SCL)</text>
+    <circle cx="210" cy="316" r="4" fill="var(--text)"/><text x="200" y="320" text-anchor="end">A4 (SDA)</text>
+    <circle cx="210" cy="344" r="4" fill="var(--text)"/><text x="200" y="348" text-anchor="end">5V</text>
+  </g>
+  <line x1="214" y1="232" x2="356" y2="232" stroke="var(--wire-gnd)" stroke-width="3"/>
+  <line x1="214" y1="288" x2="356" y2="288" stroke="var(--wire-scl)" stroke-width="3"/>
+  <line x1="214" y1="316" x2="356" y2="316" stroke="var(--wire-sda)" stroke-width="3"/>
+  <line x1="214" y1="344" x2="356" y2="344" stroke="var(--wire-3v3)" stroke-width="3"/>
+  <text x="285" y="226" text-anchor="middle" class="small">U2 GND</text>
+  <text x="285" y="282" text-anchor="middle" class="small">U4 SCL</text>
+  <text x="285" y="310" text-anchor="middle" class="small">U3 SDA</text>
+  <text x="285" y="338" text-anchor="middle" class="small">U1 5 V (logic only)</text>
+
+  <!-- Laptop + USB -->
+  <rect x="40" y="450" width="170" height="56" rx="6" fill="none" stroke="var(--text)" stroke-width="2"/>
+  <text x="125" y="474" text-anchor="middle" class="b">Laptop</text>
+  <text x="125" y="492" text-anchor="middle" class="small">Arduino IDE / Python</text>
+  <line x1="125" y1="400" x2="125" y2="450" stroke="var(--muted)" stroke-width="4"/>
+  <text x="135" y="430" class="small">USB: powers the Uno + serial</text>
+
+  <!-- Servo outputs: CH0..CH5 -->
+  <g>
+    <line x1="620" y1="226" x2="720" y2="226" stroke="var(--wire-brown)" stroke-width="2"/>
+    <line x1="620" y1="230" x2="720" y2="230" stroke="var(--wire-red)" stroke-width="2"/>
+    <line x1="620" y1="234" x2="720" y2="234" stroke="var(--wire-orange)" stroke-width="2"/>
+    <text x="628" y="221" class="small">CH0</text>
+    <rect x="720" y="216" width="150" height="28" rx="5" fill="var(--card)" stroke="var(--text)" stroke-width="1.5"/>
+    <text x="795" y="235" text-anchor="middle">Base</text>
+
+    <line x1="620" y1="258" x2="720" y2="258" stroke="var(--wire-brown)" stroke-width="2"/>
+    <line x1="620" y1="262" x2="720" y2="262" stroke="var(--wire-red)" stroke-width="2"/>
+    <line x1="620" y1="266" x2="720" y2="266" stroke="var(--wire-orange)" stroke-width="2"/>
+    <text x="628" y="253" class="small">CH1</text>
+    <rect x="720" y="248" width="150" height="28" rx="5" fill="var(--card)" stroke="var(--text)" stroke-width="1.5"/>
+    <text x="795" y="267" text-anchor="middle">Shoulder</text>
+
+    <line x1="620" y1="290" x2="720" y2="290" stroke="var(--wire-brown)" stroke-width="2"/>
+    <line x1="620" y1="294" x2="720" y2="294" stroke="var(--wire-red)" stroke-width="2"/>
+    <line x1="620" y1="298" x2="720" y2="298" stroke="var(--wire-orange)" stroke-width="2"/>
+    <text x="628" y="285" class="small">CH2</text>
+    <rect x="720" y="280" width="150" height="28" rx="5" fill="var(--card)" stroke="var(--text)" stroke-width="1.5"/>
+    <text x="795" y="299" text-anchor="middle">Elbow</text>
+
+    <line x1="620" y1="322" x2="720" y2="322" stroke="var(--wire-brown)" stroke-width="2"/>
+    <line x1="620" y1="326" x2="720" y2="326" stroke="var(--wire-red)" stroke-width="2"/>
+    <line x1="620" y1="330" x2="720" y2="330" stroke="var(--wire-orange)" stroke-width="2"/>
+    <text x="628" y="317" class="small">CH3</text>
+    <rect x="720" y="312" width="150" height="28" rx="5" fill="var(--card)" stroke="var(--text)" stroke-width="1.5"/>
+    <text x="795" y="331" text-anchor="middle">Wrist pitch</text>
+
+    <line x1="620" y1="354" x2="720" y2="354" stroke="var(--wire-brown)" stroke-width="2"/>
+    <line x1="620" y1="358" x2="720" y2="358" stroke="var(--wire-red)" stroke-width="2"/>
+    <line x1="620" y1="362" x2="720" y2="362" stroke="var(--wire-orange)" stroke-width="2"/>
+    <text x="628" y="349" class="small">CH4</text>
+    <rect x="720" y="344" width="150" height="28" rx="5" fill="var(--card)" stroke="var(--text)" stroke-width="1.5"/>
+    <text x="795" y="363" text-anchor="middle">Wrist roll</text>
+
+    <line x1="620" y1="386" x2="720" y2="386" stroke="var(--wire-brown)" stroke-width="2"/>
+    <line x1="620" y1="390" x2="720" y2="390" stroke="var(--wire-red)" stroke-width="2"/>
+    <line x1="620" y1="394" x2="720" y2="394" stroke="var(--wire-orange)" stroke-width="2"/>
+    <text x="628" y="381" class="small">CH5</text>
+    <rect x="720" y="376" width="150" height="28" rx="5" fill="var(--hi)" stroke="var(--accent)" stroke-width="2.5"/>
+    <text x="795" y="395" text-anchor="middle" class="b">Gripper</text>
+  </g>
+  <text x="795" y="428" text-anchor="middle" class="small">each plug: brown GND, red V+, orange PWM</text>
+  <text x="795" y="444" text-anchor="middle" class="small">same servo side as the ESP32 diagram</text>
+</svg>
+<figcaption>Same servo side as the ESP32 diagram in section 4. Only the logic wires change: 5V, GND, A4 and A5 on the Uno.</figcaption>
+</figure>
+
+<h3>Testing the gripper with the Uno</h3>
+<p>The ESP32 gripper sketch in section 8 doesn't run on the Uno. Use the existing <code>firmware/arm_controller/arm_controller.ino</code> instead (it needs the Adafruit PWM Servo Driver library):</p>
+<ol>
+  <li>Plug <strong>only the gripper</strong> into CH5. Upload <code>firmware/i2c_scan/i2c_scan.ino</code> first; the Serial Monitor (115200) should show <code>Found 0x40</code>.</li>
+  <li>Upload <code>arm_controller.ino</code>. Switch on the servo supply. At start-up the gripper jumps to its HOME angle, 60°.</li>
+  <li>In the Serial Monitor (115200, Newline), type <code>PING</code> (reply <code>OK PONG</code>), then <code>SPEED 0.5</code> for slow moves.</li>
+  <li>Type <code>MOVE 5 60</code> to open and <code>MOVE 5 100</code> to close. Try other angles such as <code>MOVE 5 80</code>. The sketch keeps them inside 20–120°.</li>
+</ol>
+
+<div class="box warn">
+  <strong class="t">Uno-only notes</strong>
+  <p><strong>VCC on 5V is correct for the Uno.</strong> The 3V3-only rule in section 6 applies to the ESP32, whose pins aren't 5 V tolerant.</p>
+  <p>Don't feed the servo supply into the Uno's 5V or VIN pin while USB is plugged in. Only ground is shared, through wire U2.</p>
+  <p>The older guide, <code>arm_wiring.html</code>, wires the servos straight to Uno pins D3–D11 without a PCA9685. Don't mix the two: with the PCA9685, nothing goes on D3–D11.</p>
+</div>
+
+<h2>8. Testing only the gripper (ESP32)</h2>
+<p>Sketch: <code>firmware/esp32_gripper_test/esp32_gripper_test.ino</code>. It drives CH5 only and leaves the other five servos limp.</p>
+
+<h3>One-time Arduino IDE setup</h3>
+<ol>
+  <li><strong>File → Preferences → Additional boards manager URLs</strong>, add:<br><code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code></li>
+  <li><strong>Tools → Board → Boards Manager</strong>, install <strong>esp32 by Espressif Systems</strong>.</li>
+  <li><strong>Tools → Manage Libraries</strong>, install <strong>Adafruit PWM Servo Driver Library</strong> (you may already have it from the Uno).</li>
+  <li><strong>Tools → Board</strong>: <strong>ESP32 Dev Module</strong>. <strong>Tools → Port</strong>: the new COM port that appears when you plug the ESP32 in.</li>
+  <li>If no COM port appears, install the USB driver for the chip next to the USB socket: <strong>CP2102</strong> (Silicon Labs) or <strong>CH340</strong> (WCH). If it still doesn't show, try another cable; many are charge-only.</li>
+</ol>
+
+<h3>Steps</h3>
+<ol>
+  <li>With everything off, wire L1–L4 (ESP32 → PCA9685) and P1–P2 (supply → screw terminal). Plug <strong>only the gripper servo</strong> into CH5.</li>
+  <li>Plug the ESP32 into the laptop. Upload <code>esp32_gripper_test.ino</code>. If the upload stalls at <code>Connecting....</code>, hold the <strong>BOOT</strong> button on the ESP32 until it starts writing.</li>
+  <li>Open the Serial Monitor at <strong>115200</strong> baud, line ending <strong>Newline</strong>. Press <strong>EN</strong> (reset) on the ESP32. You should see <code>found 0x40 &lt;- PCA9685</code> and <code>PCA9685 OK.</code> If not, fix the logic wires before going on; the servo supply can stay off for this step.</li>
+  <li>Switch on the servo supply. The gripper stays limp.</li>
+  <li>Type <code>o</code>. The gripper moves to 60° (open). This first move is a jump, because the sketch can't know where the gripper was.</li>
+  <li>Type <code>c</code>. It ramps to 100° (closed). Then <code>t</code> runs three open/close cycles.</li>
+  <li>Fine-tune: type angles (<code>70</code>, <code>95</code>…) or <code>+</code> / <code>−</code> to nudge by 5°. When the jaws are fully open without straining, type <code>so</code>. When they just touch without buzzing, type <code>sc</code>. Write both numbers down.</li>
+  <li>Type <code>off</code> when you're done, then switch off the servo supply.</li>
+</ol>
+
+<pre>Commands
+  o / c      open / close
+  80         go to 80 degrees (kept inside 20..120)
+  + / -      nudge 5 degrees
+  t / t 10   open/close 3 times / 10 times (any key stops)
+  so / sc    save current angle as open / close
+  off        servo limp
+  scan       look for the PCA9685 again
+  h          help</pre>
+
+<h3>What a good result looks like</h3>
+<div class="box ok">
+  <strong class="t">The gripper works</strong>
+  <p>It opens and closes smoothly, follows every angle you type, and doesn't buzz or get warm when it's holding still. The ESP32 doesn't reset during moves.</p>
+</div>
+
+<h3>If it doesn't</h3>
+<div class="table-wrap">
+<table>
+  <tr><th>What you see</th><th>Likely cause</th><th>Fix</th></tr>
+  <tr><td><code>PCA9685 NOT found</code></td><td>Logic wiring</td><td>Check VCC on 3V3, GND on GND, SDA on GPIO21, SCL on GPIO22. Swapped SDA/SCL is the most common mistake.</td></tr>
+  <tr><td>PCA found, servo doesn't move at all</td><td>No servo power, or plug in the wrong column / reversed</td><td>Measure 5–6 V across the screw terminal with the supply on. Check the plug is on CH5 with brown on the GND row.</td></tr>
+  <tr><td>Servo twitches, then stops; ESP32 or supply LED flickers</td><td>Weak servo supply (the fault from last session)</td><td>Measure the supply while the servo moves. If it drops below about 4.8 V, the supply is too weak or the wiring too thin.</td></tr>
+  <tr><td>Buzzes and gets warm at the close angle</td><td>The jaws are pushing against each other or their stop</td><td>Open a few degrees (<code>-</code>) until the buzz stops, then <code>sc</code>.</td></tr>
+  <tr><td>Moves the wrong way (<code>o</code> closes)</td><td>Normal for some grippers</td><td>Swap the numbers: use the larger angle as open, the smaller as close, and change <code>gripper_open</code> / <code>gripper_close</code> in <code>arm.py</code> to match.</td></tr>
+  <tr><td>Doesn't reach the end of travel</td><td>Limits 20–120° in the sketch</td><td>Only widen <code>GRIP_MIN</code> / <code>GRIP_MAX</code> if the jaws still have room to move.</td></tr>
+</table>
+</div>
+
+<h3>After the test</h3>
+<p>Put the angles you found into <code>arm.py</code> (<code>gripper_open</code>, <code>gripper_close</code>) and into the gripper's limits in the main controller sketch (<code>MIN_DEG[5]</code>, <code>MAX_DEG[5]</code>, <code>HOME_DEG[5]</code>). Then plug in the other servos one at a time.</p>
+
+<h2>9. Mistakes to avoid</h2>
+<div class="box bad">
+  <strong class="t">PCA9685 VCC on 5V or VIN</strong>
+  <p>Puts 5 V on the ESP32's I2C pins through the board's pull-ups. Use 3V3.</p>
+</div>
+<div class="box bad">
+  <strong class="t">Servo supply into the ESP32</strong>
+  <p>Never wire the 5.5 V supply to the ESP32's 5V/VIN pin while USB is plugged in. Only ground is shared.</p>
+</div>
+<div class="box bad">
+  <strong class="t">Servo plug reversed</strong>
+  <p>Red and brown swapped can burn the servo. Brown goes on GND, at the edge of the board.</p>
+</div>
+<div class="box warn">
+  <strong class="t">Powering servos from the header V+ pin</strong>
+  <p>The header pin and thin jumpers can't carry servo current. Feed the supply into the green screw terminal with thick wire.</p>
+</div>
+<div class="box warn">
+  <strong class="t">Wiring while powered</strong>
+  <p>Switch off the servo supply and unplug USB before you move any wire or servo plug.</p>
+</div>
+<div class="box warn">
+  <strong class="t">Using other ESP32 pins</strong>
+  <p>Stay on GPIO21/22 for I2C. Don't use GPIO6–11 (they run the on-board flash). If you must move I2C, change <code>SDA_PIN</code> / <code>SCL_PIN</code> in the sketch.</p>
+</div>
+
+<div class="box ok">
+  <strong class="t">Checklist before every power-on</strong>
+  <p>☐ Only one board (ESP32 <em>or</em> Uno) is wired to the PCA9685</p>
+  <p>☐ PCA9685 VCC is on ESP32 <strong>3V3</strong>, or on Uno <strong>5V</strong></p>
+  <p>☐ Board GND is wired to PCA9685 GND</p>
+  <p>☐ SDA → GPIO21 / A4, SCL → GPIO22 / A5</p>
+  <p>☐ Servo supply measured at 5–6 V, on the screw terminal with the right polarity</p>
+  <p>☐ Every servo plug has brown on the GND row</p>
+  <p>☐ The arm is clear of hands and objects, and the supply switch is in reach</p>
+</div>
+
+</main>
+</body>
+</html>

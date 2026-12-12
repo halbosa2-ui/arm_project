@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to Position the Arm</title>
+<style>
+:root {
+  --paper: #fafafa; --card: #ffffff; --ink: #1d1f24; --muted: #5f6672;
+  --rule: #e4e6ea; --accent: #bf4520; --metal: #c9ced6; --table: #d9c7ad;
+  --good: #23744a; --bad: #b3261e;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #16181c; --card: #1e2126; --ink: #eef0f3; --muted: #a3aab5;
+    --rule: #2f333a; --accent: #f08a59; --metal: #59616d; --table: #5c4e3b;
+    --good: #6cc795; --bad: #ff8a80;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--paper); color: var(--ink);
+  font: 17px/1.55 "Segoe UI", system-ui, sans-serif; padding: 40px 16px 64px;
+}
+main { max-width: 760px; margin: 0 auto; }
+h1 { font-size: 2rem; line-height: 1.15; margin: 0 0 8px; }
+h2 { font-size: 1.3rem; margin: 40px 0 6px; }
+p { margin: 0 0 12px; }
+.lede, .sub { color: var(--muted); }
+figure { margin: 12px 0; padding: 12px; background: var(--card); border: 1px solid var(--rule); border-radius: 10px; }
+svg { display: block; width: 100%; height: auto; }
+text { font-family: "Segoe UI", system-ui, sans-serif; fill: var(--ink); font-size: 17px; }
+.t-sub { fill: var(--muted); font-size: 15px; }
+.t-good { fill: var(--good); font-weight: 600; }
+.t-acc { fill: var(--accent); font-weight: 600; }
+.link { stroke: var(--metal); stroke-width: 24; stroke-linecap: round; fill: none; }
+.part { fill: var(--metal); stroke: var(--ink); stroke-width: 2; }
+.joint { fill: var(--card); stroke: var(--ink); stroke-width: 3; }
+.jaw { stroke: var(--ink); stroke-width: 7; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.table { fill: var(--table); }
+.lead { stroke: var(--muted); stroke-width: 1.5; fill: none; }
+.guide { stroke: var(--good); stroke-width: 2.5; stroke-dasharray: 8 7; fill: none; }
+.acc { stroke: var(--accent); stroke-width: 4; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.zone { fill: var(--good); fill-opacity: .1; stroke: var(--good); stroke-width: 2; stroke-dasharray: 8 7; }
+.boxx { fill: var(--card); stroke: var(--ink); stroke-width: 2.5; }
+.mid { text-anchor: middle; }
+.wrong { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.wrong figure { margin: 0; }
+figcaption b { color: var(--bad); }
+ol { padding-left: 24px; margin: 0; }
+ol li { margin-bottom: 10px; }
+code { font: .88em Consolas, monospace; background: var(--rule); border-radius: 4px; padding: 2px 6px; }
+.note { margin-top: 20px; padding: 14px 18px; background: var(--card); border-left: 3px solid var(--accent); border-radius: 0 10px 10px 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>How to Position the Arm</h1>
+  <p class="lede">Do this by hand, once, with the <b>servo power and the Arduino USB both unplugged</b>. Drawings are not to scale.</p>
+
+  <h2>1. Stand the arm straight up</h2>
+  <p>Base fixed to the table, every joint in a straight line, gripper pointing at the ceiling. Close is good enough.</p>
+  <figure>
+    <svg viewBox="0 0 700 450" role="img" aria-label="Side view: the arm stands straight up with the gripper pointing at the ceiling">
+      <rect class="table" x="20" y="400" width="660" height="22"/>
+      <line class="guide" x1="250" y1="22" x2="250" y2="398"/>
+      <text class="t-good" x="30" y="60">Straight up</text>
+      <path class="guide" d="M130 55 H240"/>
+      <rect class="part" x="170" y="362" width="160" height="38" rx="4"/>
+      <rect class="part" x="205" y="338" width="90" height="24" rx="4"/>
+      <path class="link" d="M250 315 V118"/>
+      <rect class="part" x="232" y="92" width="36" height="26" rx="4"/>
+      <path class="jaw" d="M240 90 L226 66 L238 38"/>
+      <path class="jaw" d="M260 90 L274 66 L262 38"/>
+      <circle class="joint" cx="250" cy="315" r="17"/>
+      <circle class="joint" cx="250" cy="225" r="16"/>
+      <circle class="joint" cx="250" cy="145" r="14"/>
+      <g class="acc"><path d="M158 350 V410 M150 350 H180"/><path d="M342 350 V410 M350 350 H320"/></g>
+      <text class="t-acc" x="30" y="352">Clamp or</text>
+      <text class="t-acc" x="30" y="374">screw down</text>
+      <g class="lead">
+        <path d="M282 60 H405"/><path d="M270 105 H405"/><path d="M266 145 H405"/>
+        <path d="M268 225 H405"/><path d="M269 315 H405"/><path d="M297 350 L365 350 L405 365"/>
+      </g>
+      <text x="415" y="66">Gripper <tspan class="t-sub">points at the ceiling</tspan></text>
+      <text x="415" y="111">Wrist rotate <tspan class="t-sub">middle of its turn</tspan></text>
+      <text x="415" y="151">Wrist lift <tspan class="t-sub">straight</tspan></text>
+      <text x="415" y="231">Elbow <tspan class="t-sub">straight, not bent</tspan></text>
+      <text x="415" y="321">Shoulder <tspan class="t-sub">upright</tspan></text>
+      <text x="415" y="371">Base <tspan class="t-sub">halfway left/right</tspan></text>
+    </svg>
+  </figure>
+  <p class="sub">To find the base's middle: turn it gently to its left end, then its right end, and leave it halfway. Never force a stiff joint.</p>
+
+  <h2>2. Not like these</h2>
+  <div class="wrong">
+    <figure>
+      <svg viewBox="0 0 200 150" role="img" aria-label="Wrong: arm folded up">
+        <rect class="table" x="10" y="132" width="180" height="10"/><rect class="part" x="65" y="114" width="70" height="18" rx="3"/>
+        <path class="link" style="stroke-width:13" d="M100 106 L72 52 L108 88"/>
+        <circle class="joint" cx="100" cy="106" r="8"/><circle class="joint" cx="72" cy="52" r="8"/>
+        <path class="jaw" style="stroke-width:4" d="M110 84 L124 88 M106 92 L114 103"/>
+      </svg>
+      <figcaption><b>✗ Folded up.</b> Joints are jammed against their stops.</figcaption>
+    </figure>
+    <figure>
+      <svg viewBox="0 0 200 150" role="img" aria-label="Wrong: arm lying down on the table">
+        <rect class="table" x="10" y="132" width="180" height="10"/><rect class="part" x="15" y="114" width="60" height="18" rx="3"/>
+        <path class="link" style="stroke-width:13" d="M45 106 L105 92 L155 118"/>
+        <circle class="joint" cx="45" cy="106" r="8"/><circle class="joint" cx="105" cy="92" r="8"/>
+        <path class="jaw" style="stroke-width:4" d="M158 114 L176 114 M156 122 L174 127"/>
+      </svg>
+      <figcaption><b>✗ Lying down.</b> It will jump up hard when power comes on.</figcaption>
+    </figure>
+    <figure>
+      <svg viewBox="0 0 200 150" role="img" aria-label="Wrong: top view of the base turned fully to one side">
+        <path class="guide" d="M30 110 A70 70 0 0 1 170 110"/>
+        <path class="link" style="stroke-width:13" d="M100 110 H45"/>
+        <circle class="joint" cx="100" cy="110" r="17"/>
+        <text class="t-sub" x="100" y="22" text-anchor="middle">from above</text>
+      </svg>
+      <figcaption><b>✗ Base turned fully to one side.</b> It will swing round suddenly.</figcaption>
+    </figure>
+  </div>
+
+  <h2>3. Turn the power on and find the front</h2>
+  <ol>
+    <li>Clear the space all around the arm. Keep hands and face away.</li>
+    <li>Plug in the Arduino USB, then switch on the servo supply.</li>
+    <li>Run <code>py teach.py --port COM3</code> in the project folder. The arm jumps to its middle position and stays there.</li>
+    <li>The base is now at 90°. <b>The side the arm reaches out to when it leans forward is the front.</b> To see it, type <code>j 1 -5</code> a few times. If it leans backwards, use <code>j 1 +5</code> instead.</li>
+    <li>If the front faces the wrong way, switch everything off, unclamp the base, rotate the whole base, and clamp it again.</li>
+  </ol>
+  <p class="note"><b>Doesn't look like the drawing?</b> If it jumps to a different shape and isn't buzzing or hitting anything, that's fine: your motors were just mounted at another angle. Take a photo of it. That shape is your middle position. If it buzzes or hits something, switch off the servo supply; the arm may drop, so keep hands out from under it.</p>
+
+  <h2>4. Place the object and the boxes</h2>
+  <p>You are looking down at the table from above.</p>
+  <figure>
+    <svg viewBox="0 0 700 440" role="img" aria-label="Top view: object straight in front of the arm, boxes A and B on the left, C and D on the right, nothing behind">
+      <path class="zone" d="M70 330 A280 280 0 0 1 630 330 Z"/>
+      <g class="lead" stroke-dasharray="4 6">
+        <path d="M350 330 L350 130"/><path d="M350 330 L187 167"/><path d="M350 330 L513 167"/><path d="M350 330 L128 270"/><path d="M350 330 L572 270"/>
+      </g>
+      <path class="acc" d="M350 290 V190 M338 206 L350 188 L362 206"/>
+      <text class="t-acc" x="366" y="222">FRONT</text>
+      <circle cx="350" cy="105" r="24" fill="var(--accent)"/>
+      <text class="mid" x="350" y="72">Object</text>
+      <g class="boxx">
+        <rect x="155" y="135" width="64" height="64" rx="6"/><rect x="481" y="135" width="64" height="64" rx="6"/>
+        <rect x="96" y="238" width="64" height="64" rx="6"/><rect x="540" y="238" width="64" height="64" rx="6"/>
+      </g>
+      <text class="mid" x="187" y="173">Box B</text><text class="mid" x="513" y="173">Box C</text>
+      <text class="mid" x="128" y="276">Box A</text><text class="mid" x="572" y="276">Box D</text>
+      <circle class="part" cx="350" cy="330" r="36"/><text class="mid" x="350" y="336">ARM</text>
+      <text class="mid t-sub" x="350" y="398">Behind the arm: keep empty (the base can't turn here)</text>
+    </svg>
+  </figure>
+  <ul>
+    <li>Object straight in front. If you know where the belt will stop, use that spot.</li>
+    <li>Everything close enough that the arm reaches it with its elbow still a little bent.</li>
+    <li>Put tape around the object spot and each box so they never move.</li>
+  </ul>
+  <p class="note"><b>After this, never move the arm by hand.</b> Use only typed commands.</p>
+</main>
+</body>
+</html>

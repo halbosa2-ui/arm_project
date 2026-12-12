@@ -1,21 +1,21 @@
 /*
   arm_controller_direct.ino
   -------------------------
-  نسخة بدون PCA9685: تقود 6 سيرفو (MG996R) مباشرة من أطراف الأردوينو بمكتبة Servo.
-  تستخدم نفس البروتوكول النصي تماماً، فكود بايثون (arm.py, teach.py, main.py) يعمل بدون أي تعديل.
+  Version without the PCA9685: drives 6 servos (MG996R) directly from the Arduino pins with the Servo library.
+  It uses exactly the same text protocol, so the Python code (arm.py, teach.py, main.py) works unchanged.
 
-  الأوامر (سطر لكل أمر، سرعة 115200):
-    PING | MOVE <قناة> <زاوية> | POSE a0..a5 | SPEED <0.2..5> | HOME | STATE | STOP
+  Commands (one line per command, speed 115200):
+    PING | MOVE <channel> <angle> | POSE a0..a5 | SPEED <0.2..5> | HOME | STATE | STOP
 
-  القنوات وأطراف الإشارة:
-    0 القاعدة D3 | 1 الكتف D5 | 2 الكوع D6 | 3 رسغ رفع D9 | 4 رسغ دوران D10 | 5 المقبض D11
+  Channels and signal pins:
+    0 base D3 | 1 shoulder D5 | 2 elbow D6 | 3 wrist lift D9 | 4 wrist rotate D10 | 5 gripper D11
 
-  تحذيرات الطاقة (مهمة جداً):
-   - MG996R يسحب نحو 0.5 إلى 0.9 أمبير أثناء الحركة، وقد يصل إلى 2.5 أمبير عند إيقافه قسراً.
-     لا تغذِّه من 5V الأردوينو أبداً. استخدم مصدراً خارجياً 4.8 إلى 6V، ويفضّل 3 أمبير فأكثر للستة.
-   - وصّل أرضي المصدر (-) مع GND الأردوينو.
-   - عند التشغيل تقفز السيرفو إلى HOME_DEG. ابدأ والذراع قريبة من الوضع الأساسي وحرّة الحركة.
-   - شغّل كل شيء بدون حمل وبسرعة بطيئة (SPEED 0.5) في أول مرة.
+  Power warnings (very important):
+   - An MG996R draws about 0.5 to 0.9 A while moving, and up to 2.5 A when it is forced to stop.
+     Never power it from the Arduino's 5V. Use an external 4.8 to 6 V supply, preferably 3 A or more for all six.
+   - Connect the supply's ground (-) to the Arduino's GND.
+   - At power-up the servos jump to HOME_DEG. Start with the arm near the home pose and free to move.
+   - The first time, run everything with no load and at a slow speed (SPEED 0.5).
 */
 
 #include <Arduino.h>
@@ -25,18 +25,18 @@ const uint8_t N = 6;
 const uint8_t PINS[N] = {3, 5, 6, 9, 10, 11};
 Servo servos[N];
 
-// نبضات متحفظة لـ MG996R بالميكروثانية (عدّلها بعد الاختبار)
+// Conservative MG996R pulses in microseconds (adjust them after testing)
 const int US_MIN = 600;
 const int US_MAX = 2400;
 
-// حدود الأمان لكل مفصل بالدرجات (عدّلها بعد المعايرة)
+// Safety limits for each joint in degrees (adjust them after calibration)
 const int MIN_DEG[N]  = {  0,  15,   0,   0,   0,  20 };
 const int MAX_DEG[N]  = {180, 165, 180, 180, 180, 120 };
 const int HOME_DEG[N] = { 90,  90,  90,  90,  90,  60 };
 
 float cur[N];
 float tgt[N];
-float stepDeg = 1.0;          // درجات لكل خطوة، والخطوة كل 15 ملّي ثانية
+float stepDeg = 1.0;          // degrees per step, one step every 15 ms
 bool moving = false;
 unsigned long lastStep = 0;
 
@@ -168,7 +168,7 @@ void updateMotion() {
 
 void setup() {
   Serial.begin(115200);
-  // نشغّل السيرفو واحداً بعد الآخر بفاصل قصير حتى لا يهبط جهد المصدر عند التشغيل
+  // Start the servos one after another with a short gap so the supply voltage does not drop at power-up
   for (uint8_t i = 0; i < N; i++) {
     cur[i] = tgt[i] = clampDeg(i, HOME_DEG[i]);
     servos[i].attach(PINS[i]);

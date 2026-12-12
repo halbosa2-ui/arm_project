@@ -1,18 +1,20 @@
 """
-vision.py: الرؤية من كاميرا اللابتوب المدمجة (فرع الاختبار laptop-camera-test).
+vision.py: vision from the laptop's built-in camera (test branch laptop-camera-test).
 
-تلتقط صورة بـ cv2.VideoCapture وتصنفها بنموذج MobileNetV2 جاهز (1000 صنف من ImageNet:
-كوب، هاتف، قارورة...). هذا للاختبار فقط حتى يُدرَّب نموذج أصناف المشروع.
-الناتج بنفس شكل manual_vision في main.py:
+Captures an image with cv2.VideoCapture and classifies it with a pretrained MobileNetV2 model
+(1000 ImageNet classes: cup, phone, bottle...). This is for testing only, until a model is
+trained on the project's own classes.
+The output has the same shape as manual_vision in main.py:
     {"top": [(label, conf), ...], "image_id": "20261021_004512.jpg"}
 
-إن فتحت كاميرا خاطئة أو لم تفتح: غيّر رقم الكاميرا بـ --camera 1 (أو 2).
-على فرع main ستكون الكاميرا USB فوق السير، وغالباً رقمها 1 لأن المدمجة تأخذ 0.
+If the wrong camera opens, or none opens: change the camera number with --camera 1 (or 2).
+On the main branch the camera will be a USB camera above the belt, usually number 1,
+because the built-in camera takes 0.
 
-أمثلة:
-  python vision.py                 # نافذة حية: مسافة للتصنيف، q للخروج
-  python vision.py --once          # صورة واحدة، تطبع النتيجة وتخرج
-  python vision.py --camera 1      # كاميرا أخرى
+Examples:
+  python vision.py                 # live window: space to classify, q to quit
+  python vision.py --once          # one image, prints the result and exits
+  python vision.py --camera 1      # another camera
 """
 import argparse
 import os
@@ -34,25 +36,25 @@ STD = np.array([0.229, 0.224, 0.225], dtype=np.float32)
 def _download(url, path):
     if not os.path.exists(path):
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        print(f"تنزيل {os.path.basename(path)} (مرة واحدة فقط)...")
+        print(f"Downloading {os.path.basename(path)} (only once)...")
         urllib.request.urlretrieve(url, path)
     return path
 
 
 def _load_labels(path):
-    # كل سطر: "n03063599 coffee mug" -> نأخذ الاسم الأول فقط
+    # Each line: "n03063599 coffee mug" -> keep only the first name
     with open(path, encoding="utf-8") as f:
         return [line.split(" ", 1)[1].split(",")[0].strip() for line in f if line.strip()]
 
 
 class Vision:
     def __init__(self, camera=0, top_k=3, save_dir="captures"):
-        # CAP_DSHOW على ويندوز يفتح الكاميرا أسرع ويتجنب تحذيرات MSMF
+        # CAP_DSHOW on Windows opens the camera faster and avoids MSMF warnings
         backend = cv2.CAP_DSHOW if sys.platform == "win32" else cv2.CAP_ANY
         self.cap = cv2.VideoCapture(camera, backend)
         if not self.cap.isOpened():
-            raise SystemExit(f"تعذر فتح الكاميرا رقم {camera}. جرّب --camera 1 أو 2، "
-                             "وتأكد أن تطبيقاً آخر لا يستخدمها وأن إذن الكاميرا مفعّل في ويندوز.")
+            raise SystemExit(f"Could not open camera {camera}. Try --camera 1 or 2, "
+                             "and make sure no other app is using it and camera access is allowed in Windows.")
         self.top_k = top_k
         self.save_dir = save_dir
         os.makedirs(save_dir, exist_ok=True)
@@ -60,18 +62,18 @@ class Vision:
         self.labels = _load_labels(_download(LABELS_URL, os.path.join(MODEL_DIR, "synset.txt")))
         self.session = ort.InferenceSession(model, providers=["CPUExecutionProvider"])
         self.input_name = self.session.get_inputs()[0].name
-        # أول الإطارات تكون مظلمة ريثما تضبط الكاميرا السطوع
+        # The first frames are dark while the camera adjusts its brightness
         for _ in range(10):
             self.cap.read()
 
     def read(self):
         ok, frame = self.cap.read()
         if not ok:
-            raise RuntimeError("الكاميرا لم تُرجع صورة")
+            raise RuntimeError("The camera did not return an image")
         return frame
 
     def _prepare(self, frame):
-        # قص مربع من الوسط ثم 224x224 بتطبيع ImageNet
+        # Crop a square from the centre, then 224x224 with ImageNet normalisation
         h, w = frame.shape[:2]
         s = min(h, w)
         y, x = (h - s) // 2, (w - s) // 2
@@ -88,7 +90,7 @@ class Vision:
         return [(self.labels[i], float(p[i])) for i in idx]
 
     def classify(self, frame=None):
-        """يلتقط صورة (إن لم تُعطَ) ويصنفها ويحفظها. يرجع قاموس الرؤية لـ main.process."""
+        """Captures an image (if none is given), classifies it and saves it. Returns the vision dict for main.process."""
         if frame is None:
             frame = self.read()
         image_id = time.strftime("%Y%m%d_%H%M%S") + ".jpg"
@@ -102,8 +104,8 @@ class Vision:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--camera", type=int, default=0, help="رقم الكاميرا: 0 المدمجة عادةً")
-    ap.add_argument("--once", action="store_true", help="صورة واحدة بدون نافذة")
+    ap.add_argument("--camera", type=int, default=0, help="camera number: 0 is usually the built-in one")
+    ap.add_argument("--once", action="store_true", help="one image, no window")
     args = ap.parse_args()
 
     vision = Vision(args.camera)
@@ -112,7 +114,7 @@ def main():
             r = vision.classify()
             print(r["image_id"], " | ".join(f"{l} {c:.2f}" for l, c in r["top"]))
             return
-        print("امسك الجسم أمام الكاميرا. مسافة = تصنيف وحفظ الصورة، q = خروج.")
+        print("Hold the object in front of the camera. Space = classify and save the image, q = quit.")
         while True:
             frame = vision.read()
             label, conf = vision.predict(frame)[0]
